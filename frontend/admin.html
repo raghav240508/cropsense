@@ -271,6 +271,9 @@
         </tr>
       `).join('') || '<tr><td colspan="4">No AI consultations saved yet.</td></tr>';
     } catch (err) {
+      if (window.CropSenseAdmin && window.CropSenseAdmin.showAdminBanner) {
+        window.CropSenseAdmin.showAdminBanner('Error loading admin overview: ' + err.message, true);
+      }
       document.getElementById('ovAdvMsg').textContent = 'Error loading admin overview: ' + err.message;
     }
   }

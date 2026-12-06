@@ -18,16 +18,43 @@
     return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
+  function showAdminBanner(message, isError = true) {
+    const el = document.getElementById('admGlobalBanner');
+    if (!el) return;
+    el.className = 'adm-toast ' + (isError ? 'err' : 'ok');
+    el.style.display = 'block';
+    el.textContent = message;
+  }
+
+  function redirectToAdminLogin(reason) {
+    showAdminBanner(reason || 'Admin session expired. Redirecting to Sign In...', true);
+    if (window.CropSenseShared && window.CropSenseShared.clearAuth) {
+      window.CropSenseShared.clearAuth();
+    }
+    const nextPath = window.location.pathname + window.location.search;
+    setTimeout(() => {
+      window.location.replace('/login?next=' + encodeURIComponent(nextPath));
+    }, 350);
+  }
+
   async function adminFetch(url, options = {}) {
     const auth = window.CropSenseShared && window.CropSenseShared.getAuth();
-    const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
-    if (auth && auth.token && !String(auth.token).startsWith('local-')) {
-      headers['Authorization'] = 'Bearer ' + auth.token;
+    if (!auth || !auth.token || String(auth.token).startsWith('local-')) {
+      redirectToAdminLogin('Admin session missing or expired. Redirecting to Sign In...');
+      throw new Error('Admin session required.');
     }
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+    headers['Authorization'] = 'Bearer ' + auth.token;
     const resp = await fetch(url, Object.assign({ cache: 'no-store' }, options, { headers }));
     const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) {
+    if (resp.status === 401 || resp.status === 403) {
+      redirectToAdminLogin((data.detail || 'Admin session expired') + ' — redirecting to Sign In...');
       throw new Error(data.detail || `HTTP ${resp.status}`);
+    }
+    if (!resp.ok) {
+      const msg = data.detail || `HTTP ${resp.status}`;
+      showAdminBanner('Admin API error: ' + msg, true);
+      throw new Error(msg);
     }
     return data;
   }
@@ -72,6 +99,13 @@
       `<a href="${it.href}" class="adm-tab${it.slug === activeSlug ? ' active' : ''}">${it.label}</a>`
     ).join('');
 
+    const banner = document.createElement('div');
+    banner.id = 'admGlobalBanner';
+    banner.className = 'adm-toast';
+    banner.style.display = 'none';
+    banner.style.marginBottom = '14px';
+
+    main.prepend(banner);
     main.prepend(subnav);
     main.prepend(header);
 
@@ -85,6 +119,7 @@
   window.CropSenseAdmin = {
     esc,
     formatTime,
+    showAdminBanner,
     adminFetch,
     mountAdminShell
   };
