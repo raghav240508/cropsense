@@ -635,3 +635,109 @@ def test_ai_plan_uses_ollama_and_falls_back(monkeypatch) -> None:
         fb_data = fb_resp.json()
         assert fb_data["ollama_used"] is False
         assert len(fb_data["items"]) >= 3
+
+
+def test_ollama_cloud_api_key_and_bearer_auth(monkeypatch) -> None:
+    """When OLLAMA_API_KEY is set on Vercel without a tunnel, Ollama Cloud (https://ollama.com) is used."""
+    import io
+    import json as json_mod
+    import urllib.request
+    import backend.ollama_service as osvc
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:11434")
+    monkeypatch.setenv("OLLAMA_API_KEY", "test-secret-ollama-key")
+    monkeypatch.delenv("OLLAMA_MODEL", raising=False)
+    # Prevent local .env from overriding monkeypatched env vars
+    monkeypatch.setattr(osvc, "ENV_PATH", osvc.PROJECT_ROOT / "__nonexistent_test_env__")
+
+    seen_requests: list[tuple[str, str | None]] = []
+
+    class DummyResp:
+        def __init__(self, body: dict) -> None:
+            self._raw = json_mod.dumps(body).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._raw
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 10.0):
+        auth_hdr = req.get_header("Authorization")
+        seen_requests.append((req.full_url, auth_hdr))
+        if req.full_url.endswith("/api/tags"):
+            return DummyResp(
+                {
+                    "models": [
+                        {"name": "kimi-k3", "size": 250 * 1024**3},
+                        {"name": "glm-5.3-flash", "size": 305 * 1024**3},
+                    ]
+                }
+            )
+        return DummyResp({"message": {"content": "- Use AWD irrigation.\n- Apply basal NPK."}})
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    st = client.get("/api/ai-status")
+    assert st.status_code == 200
+    st_data = st.json()
+    assert st_data["running"] is True
+    assert st_data["mode"] == "cloud"
+    assert st_data["api_key_configured"] is True
+    assert st_data["url"] == "https://ollama.com"
+    assert st_data["active_model"] == "glm-5.3-flash"
+
+    ans, model_used, err = osvc.generate_agronomy_reply(
+        crop_key="rice",
+        crop_data={"ideal_n": 90, "ideal_p": 42, "ideal_k": 43, "ideal_ph": 6.5, "ideal_rainfall": 200},
+        fields={"N": 80, "P": 40, "K": 40, "ph": 6.5, "temperature": 25, "humidity": 80, "rainfall": 200},
+        question="Best irrigation tip?",
+        lang="en",
+    )
+    assert err is None
+    assert model_used == "glm-5.3-flash"
+    assert ans and "AWD" in ans
+    assert all(url.startswith("https://ollama.com/") and hdr == "Bearer test-secret-ollama-key" for url, hdr in seen_requests)
+
+
+def test_admin_users_list_and_create(monkeypatch, tmp_path) -> None:
+    """Admin can list all registered users and create new farmer accounts into DB."""
+    from db.sqlite_fallback import SqliteFallbackManager
+
+    sdb = SqliteFallbackManager(db_path=tmp_path / "admin_users_test.sqlite3")
+    monkeypatch.setattr(backend_app, "db_manager", sdb)
+
+    adm_login = client.post(
+        "/api/auth/login",
+        json={"email": "raghav24@gmail.com", "password": "raghav123456", "role": "admin"},
+    )
+    assert adm_login.status_code == 200
+    hdrs = {"Authorization": f"Bearer {adm_login.json()['token']}"}
+
+    created = client.post(
+        "/api/admin/users",
+        headers=hdrs,
+        json={
+            "full_name": "Kisan Rao",
+            "email": "kisanrao@cropsense.in",
+            "password": "pass1234",
+            "region": "Karimnagar, Telangana",
+            "preferred_lang": "te",
+        },
+    )
+    assert created.status_code == 200
+    assert created.json()["user"]["region"] == "Karimnagar, Telangana"
+
+    users_resp = client.get("/api/admin/users", headers=hdrs)
+    assert users_resp.status_code == 200
+    emails = {u["email"]: u for u in users_resp.json()["users"]}
+    assert "kisanrao@cropsense.in" in emails
+    assert "password_hash" not in emails["kisanrao@cropsense.in"]
+
+    ov = client.get("/api/admin/overview", headers=hdrs).json()
+    assert any(u["email"] == "kisanrao@cropsense.in" for u in ov["users"])
+

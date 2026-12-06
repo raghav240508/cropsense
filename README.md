@@ -52,3 +52,9 @@ cropsense/
    - Web App: http://127.0.0.1:8000
    - API Docs: http://127.0.0.1:8000/docs
    - Health & DB Check: http://127.0.0.1:8000/health
+
+## Vercel Cloud Setup (Shared MySQL + Online Ollama AI)
+
+Vercel serverless functions run in the cloud and cannot reach `localhost:3306` or `127.0.0.1:11434` on a laptop:
+- **Shared MySQL between Vercel & MySQL Workbench:** Point Vercel Environment Variables (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`) — and MySQL Workbench on your laptop — to a cloud MySQL server (e.g. TiDB Cloud Serverless or Aiven MySQL; TLS is auto-enabled for non-localhost hosts). Without `MYSQL_HOST`, Vercel falls back to temporary `/tmp` SQLite (`TEMP CLOUD DB`).
+- **24/7 Online Ollama AI for any visitor:** Create an API key at `https://ollama.com/settings/keys`, then add `OLLAMA_API_KEY`, `OLLAMA_URL=https://ollama.com`, and `OLLAMA_MODEL=glm-5.3-flash` in Vercel Environment Variables and redeploy (`npx vercel --prod --yes`).

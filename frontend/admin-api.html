@@ -105,23 +105,25 @@
       document.getElementById('apiMlMeta').textContent = `${ml.model_size_kb ? ml.model_size_kb + ' KB' : 'cropRF.pkl'} · ${ml.check_ms ?? 0} ms`;
 
       const ol = sys.ollama || {};
+      const olMode = ol.mode === 'cloud' ? 'Ollama Cloud (ollama.com)' : ol.mode === 'remote' ? 'Ollama Online Tunnel' : 'Ollama Local LLM';
       const olPill = ol.running ? `ONLINE · ${esc(ol.active_model || ol.configured_model || 'ollama')}` : 'FALLBACK MODE';
-      const olModels = Array.isArray(ol.models) && ol.models.length ? ol.models.join(', ') : (ol.configured_model || 'none detected');
+      const olModels = Array.isArray(ol.models) && ol.models.length ? ol.models.slice(0, 8).join(', ') : (ol.configured_model || 'none detected');
       const olRow = `
         <div class="adm-list-row">
           <div>
-            <strong><code>Ollama Local LLM</code></strong>
-            <span class="adm-sub-line">${esc(ol.url || 'http://127.0.0.1:11434')} · Models: ${esc(olModels)}</span>
+            <strong><code>${olMode}</code></strong>
+            <span class="adm-sub-line">${esc(ol.url || 'http://127.0.0.1:11434')} · Models: ${esc(olModels)}${ol.error ? ' · ' + esc(ol.error) : ''}</span>
           </div>
           <span class="adm-pill" style="${ol.running ? 'color:#8df08d;border-color:rgba(141,240,141,0.35)' : 'color:#fde68a;border-color:rgba(253,230,138,0.35)'}">${olPill}</span>
         </div>
       `;
       const counts = sql.table_counts || {};
+      const dbKind = sql.is_real_mysql ? 'MySQL table inside' : 'Cloud SQLite table inside';
       document.getElementById('apiTableCounts').innerHTML = olRow + (Object.entries(counts).map(([tbl, cnt]) => `
         <div class="adm-list-row">
           <div>
             <strong><code>${esc(tbl)}</code></strong>
-            <span class="adm-sub-line">MySQL table inside ${esc(sql.database || 'cropsense_db')}</span>
+            <span class="adm-sub-line">${dbKind} ${esc(sql.database || 'cropsense_db')}</span>
           </div>
           <span class="adm-pill">${cnt} rows</span>
         </div>

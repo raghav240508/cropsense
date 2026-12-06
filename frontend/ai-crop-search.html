@@ -480,9 +480,9 @@
     activeAiPlanSpeech = `Executive cultivation briefing for ${cropTitle}. Field Nitrogen ${Math.round(S.N)}, Phosphorus ${Math.round(S.P)}, Potassium ${Math.round(S.K)}, pH ${Number(S.ph).toFixed(1)}, rainfall ${Math.round(S.rainfall)} millimeters. Generating plan with local Ollama AI.`;
 
     const welcomeTxt = L === 'te'
-      ? `<b>${cropDisp}</b> కోసం మీ పొలం విలువలను (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, వర్షం:${Math.round(S.rainfall)} mm) స్థానిక Ollama AI ద్వారా విశ్లేషిస్తున్నాము.`
+      ? `<b>${cropDisp}</b> కోసం మీ పొలం విలువలను (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, వర్షం:${Math.round(S.rainfall)} mm) Ollama AI ద్వారా విశ్లేషిస్తున్నాము.`
       : L === 'hi'
-      ? `<b>${cropDisp}</b> के लिए आपके खेत के मान (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, वर्षा:${Math.round(S.rainfall)} mm) का स्थानीय Ollama AI द्वारा विश्लेषण तैयार है।`
+      ? `<b>${cropDisp}</b> के लिए आपके खेत के मान (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, वर्षा:${Math.round(S.rainfall)} mm) का Ollama AI द्वारा विश्लेषण तैयार है।`
       : `Welcome to your Ollama AI workspace for <b>${cropTitle}</b> (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, Rain:${Math.round(S.rainfall)} mm). Ask anything below or switch crop above to regenerate all 3 Ollama panels.`;
     document.getElementById('aipChatLog').innerHTML = `<div class="aip-msg bot"><strong>✦ CropSense AI:</strong> ${welcomeTxt}</div>`;
 
@@ -550,9 +550,13 @@
     try {
       const st = await (await fetch('/api/ai-status', { cache: 'no-store' })).json();
       if (st && st.running && st.active_model) {
-        pill.textContent = `OLLAMA · ${st.active_model}`;
-        pill.title = `Local Ollama model running (${(st.models || []).join(', ')})`;
+        const prefix = st.mode === 'cloud' ? 'OLLAMA CLOUD' : st.mode === 'remote' ? 'ONLINE OLLAMA' : 'OLLAMA';
+        pill.textContent = `${prefix} · ${st.active_model}`;
+        pill.title = `${prefix} active (${(st.models || []).slice(0, 6).join(', ')})`;
         return;
+      }
+      if (st && st.error) {
+        pill.title = String(st.error);
       }
     } catch (e) {}
     pill.textContent = 'CROPSENSE AI';
@@ -565,7 +569,7 @@
     const langNow = (window.CropSenseShared && window.CropSenseShared.getLang && window.CropSenseShared.getLang()) || 'en';
     const u = document.createElement('div'); u.className = 'aip-msg user'; u.textContent = clean; log.appendChild(u);
     const b = document.createElement('div'); b.className = 'aip-msg bot';
-    const loadingText = langNow === 'te' ? 'మీ పొలం & పంట వివరాలు విశ్లేషిస్తోంది…' : langNow === 'hi' ? 'आपके खेत व फ़सल का विश्लेषण हो रहा है…' : 'Generating local Ollama agronomy answer…';
+    const loadingText = langNow === 'te' ? 'మీ పొలం & పంట వివరాలు విశ్లేషిస్తోంది…' : langNow === 'hi' ? 'आपके खेत व फ़सल का विश्लेषण हो रहा है…' : 'Generating Ollama AI agronomy answer…';
     b.innerHTML = `<strong>✦ AI Concierge:</strong> <em>${loadingText}</em>`;
     log.appendChild(b);
     log.scrollTop = log.scrollHeight;

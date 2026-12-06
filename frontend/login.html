@@ -233,14 +233,25 @@
         </div>
 
         <form id="login-form" class="space-y-3.5" novalidate>
-          <!-- Extra Name field shown in Create Account mode -->
-          <div id="signup-extra" class="hidden space-y-1.5">
-            <label for="inp-name" class="block font-display text-xs font-bold tracking-[0.16em] text-[#f4f1ea]/75 uppercase">FULL NAME</label>
-            <div class="relative">
-              <svg class="w-4 h-4 text-amber-300/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
-              </svg>
-              <input id="inp-name" type="text" placeholder="Please enter your full name" class="cine-input" />
+          <!-- Extra Name & Region fields shown in Create Account mode -->
+          <div id="signup-extra" class="hidden space-y-2.5">
+            <div class="space-y-1.5">
+              <label for="inp-name" class="block font-display text-xs font-bold tracking-[0.16em] text-[#f4f1ea]/75 uppercase">FULL NAME</label>
+              <div class="relative">
+                <svg class="w-4 h-4 text-amber-300/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+                </svg>
+                <input id="inp-name" type="text" placeholder="Please enter your full name" class="cine-input" />
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <label for="inp-region" class="block font-display text-xs font-bold tracking-[0.16em] text-[#f4f1ea]/75 uppercase">DISTRICT / REGION</label>
+              <div class="relative">
+                <svg class="w-4 h-4 text-emerald-300/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" /><circle cx="12" cy="11" r="2.2" />
+                </svg>
+                <input id="inp-region" type="text" placeholder="e.g. Warangal, Telangana" class="cine-input" />
+              </div>
             </div>
           </div>
 
@@ -1064,7 +1075,7 @@
       const modeSignin = document.getElementById('mode-signin'), modeSignup = document.getElementById('mode-signup');
       const signupExtra = document.getElementById('signup-extra');
       const roleBadge = document.getElementById('role-badge'), ctaBtn = document.getElementById('cta-btn'), ctaText = document.getElementById('cta-text');
-      const inpId = document.getElementById('inp-id'), inpPass = document.getElementById('inp-pass'), inpName = document.getElementById('inp-name');
+      const inpId = document.getElementById('inp-id'), inpPass = document.getElementById('inp-pass'), inpName = document.getElementById('inp-name'), inpRegion = document.getElementById('inp-region');
       const passkeyWrap = document.getElementById('passkey-wrap');
       const statusBanner = document.getElementById('status-banner'), statusDot = document.getElementById('status-dot'), statusText = document.getElementById('status-text');
 
@@ -1197,7 +1208,7 @@
 
       document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const d = I18N[lang], idVal = inpId.value.trim(), pwVal = inpPass.value.trim(), nameVal = (inpName.value || '').trim();
+        const d = I18N[lang], idVal = inpId.value.trim(), pwVal = inpPass.value.trim(), nameVal = (inpName.value || '').trim(), regionVal = (inpRegion && inpRegion.value ? inpRegion.value.trim() : '') || 'Hyderabad, Telangana';
         if (idVal.length < 4) { showError(d.errId); return; }
         if (pwVal.length < 4) { showError(d.errPass); return; }
         if (authMode === 'signup' && role === 'admin') { showError('Admin registration is disabled. Only the designated administrator account can sign in.'); return; }
@@ -1216,7 +1227,7 @@
         try {
           const endpoint = authMode === 'signup' ? '/api/auth/register' : '/api/auth/login';
           const payload = authMode === 'signup'
-            ? { full_name: nameVal, email: idVal, password: pwVal, role: 'farmer', region: 'Hyderabad, Telangana', preferred_lang: lang }
+            ? { full_name: nameVal, email: idVal, password: pwVal, role: 'farmer', region: regionVal, preferred_lang: lang }
             : { email: idVal, password: pwVal, role };
           const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 15000);
           const resp = await fetch(apiBase + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal });
@@ -1232,29 +1243,24 @@
           }
           dbMode = data.db_mode || 'mysql'; userObj = data.user; token = data.token;
         } catch (_) {
-          if (role === 'admin') {
+          if (role === 'admin' || authMode === 'signup') {
             verifyOverlay.classList.add('hidden'); verifyOverlay.classList.remove('flex');
-            showError('Admin sign-in requires the live MySQL backend server on http://127.0.0.1:8000.');
+            showError(
+              authMode === 'signup'
+                ? 'Could not reach the CropSense backend API to save your account in MySQL. Make sure the server is running and try again.'
+                : 'Admin sign-in requires the live MySQL backend server on http://127.0.0.1:8000.'
+            );
             return;
           }
           // Local farmer preview fallback when MySQL backend is offline
           const db = loadLocalDb();
-          if (authMode === 'signup') {
-            if (db.users.some(u => u.email.toLowerCase() === idVal.toLowerCase())) {
-              verifyOverlay.classList.add('hidden'); verifyOverlay.classList.remove('flex');
-              showError('Account already exists. Switch to Sign In.'); return;
-            }
-            userObj = { id: Date.now(), full_name: nameVal, email: idVal, pass: pwVal, role: 'farmer', region: 'Hyderabad, Telangana' };
-            db.users.push(userObj); saveLocalDb(db); token = 'local-' + userObj.id;
-          } else {
-            const found = db.users.find(u => u.email.toLowerCase() === idVal.toLowerCase());
-            if (!found || (found.pass && found.pass !== pwVal)) {
-              verifyOverlay.classList.add('hidden'); verifyOverlay.classList.remove('flex');
-              showError('Invalid phone/email or password, or MySQL backend offline.'); return;
-            }
-            userObj = found;
-            token = 'local-' + userObj.id;
+          const found = db.users.find(u => u.email.toLowerCase() === idVal.toLowerCase());
+          if (!found || (found.pass && found.pass !== pwVal)) {
+            verifyOverlay.classList.add('hidden'); verifyOverlay.classList.remove('flex');
+            showError('Invalid phone/email or password, or MySQL backend offline.'); return;
           }
+          userObj = found;
+          token = 'local-' + userObj.id;
           userObj = { id: userObj.id, full_name: userObj.full_name, email: userObj.email, role: userObj.role, region: userObj.region };
         }
 
@@ -1267,8 +1273,8 @@
           verifyLoading.classList.add('hidden'); verifyGranted.classList.remove('hidden');
           const tag = role === 'admin' ? 'ADMIN CONSOLE' : 'FARMER SESSION';
           grantedOp.textContent = `${tag} // ${(userObj.full_name || idVal).toUpperCase()}`;
-          grantedDbBadge.textContent = dbMode === 'mysql' ? 'ACCESS GRANTED // MYSQL 8.0 LIVE' : dbMode === 'cloud-sqlite' ? 'ACCESS GRANTED // VERCEL CLOUD DB' : 'ACCESS GRANTED // DEMO PREVIEW';
-          document.getElementById('hud-db-status').textContent = dbMode === 'mysql' ? 'MYSQL 8 LIVE' : dbMode === 'cloud-sqlite' ? 'CLOUD DB LIVE' : 'DEMO PREVIEW';
+          grantedDbBadge.textContent = dbMode === 'mysql' ? 'ACCESS GRANTED // MYSQL 8.0 LIVE' : dbMode === 'cloud-sqlite' ? 'ACCESS GRANTED // TEMP CLOUD DB (SET MYSQL_HOST FOR SHARED MYSQL)' : 'ACCESS GRANTED // DEMO PREVIEW';
+          document.getElementById('hud-db-status').textContent = dbMode === 'mysql' ? 'MYSQL 8 LIVE' : dbMode === 'cloud-sqlite' ? 'TEMP CLOUD DB' : 'DEMO PREVIEW';
           document.getElementById('granted-admin-box').classList.toggle('hidden', role !== 'admin');
           const ovEnterBtn = document.getElementById('ov-enter-btn');
           if (ovEnterBtn) {
@@ -1344,7 +1350,13 @@
         const el = document.getElementById('hud-db-status');
         try {
           const h = await (await fetch(liveBase + '/health')).json();
-          if (h && h.mysql_connected) {
+          const realMysql = h && (h.is_real_mysql === true || h.db_mode === 'mysql');
+          const sqliteCloud = h && h.mysql_connected && h.db_mode === 'cloud-sqlite';
+          if (realMysql) {
+            if (el) { el.textContent = 'MYSQL 8 LIVE'; el.className = 'text-emerald-400'; el.title = `Connected to ${h.mysql_host || 'MySQL'}/${h.mysql_database || 'cropsense_db'}`; }
+          } else if (sqliteCloud) {
+            if (el) { el.textContent = 'TEMP CLOUD DB'; el.className = 'text-amber-300'; el.title = 'Vercel is using temporary /tmp SQLite. Configure MYSQL_HOST env var on Vercel to share your MySQL Workbench database.'; }
+          } else if (h && h.mysql_connected) {
             if (el) { el.textContent = 'MYSQL 8 LIVE'; el.className = 'text-emerald-400'; }
           } else {
             if (el) { el.textContent = 'MYSQL CHECK'; el.className = 'text-amber-300'; }

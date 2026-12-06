@@ -67,7 +67,7 @@ def _init_db_manager() -> Any:
     """Use live MySQL locally or via configured remote MYSQL_HOST; fall back to serverless SQLite on Vercel."""
     is_vercel = str(os.getenv("VERCEL", "")).strip().lower() in ("1", "true", "yes")
     mysql_host = str(os.getenv("MYSQL_HOST", "")).strip().lower()
-    if is_vercel and mysql_host in ("", "localhost", "127.0.0.1"):
+    if is_vercel and mysql_host in ("", "localhost", "127.0.0.1", "::1"):
         try:
             _, meta = ml_service.load()
             profiles = meta.get("crop_ideal_profiles", {})
@@ -75,13 +75,19 @@ def _init_db_manager() -> Any:
             profiles = {}
         return SqliteFallbackManager(crop_profiles=profiles)
     mgr = DatabaseManager()
-    if is_vercel:
+    if mysql_host not in ("", "localhost", "127.0.0.1", "::1") or is_vercel:
         try:
-            if not mgr.test_connection().get("connected"):
-                _, meta = ml_service.load()
+            _, meta = ml_service.load()
+            mgr.ensure_initialized(meta.get("crop_ideal_profiles", {}))
+            if not mgr.test_connection().get("connected") and is_vercel:
                 return SqliteFallbackManager(crop_profiles=meta.get("crop_ideal_profiles", {}))
         except Exception:
-            return SqliteFallbackManager()
+            if is_vercel:
+                try:
+                    _, meta = ml_service.load()
+                    return SqliteFallbackManager(crop_profiles=meta.get("crop_ideal_profiles", {}))
+                except Exception:
+                    return SqliteFallbackManager()
     return mgr
 
 
@@ -369,6 +375,8 @@ def health_check() -> dict[str, Any]:
         "test_accuracy": meta.get("test_accuracy"),
         "cv_score": meta.get("best_cv_score"),
         "mysql_connected": db_status["connected"],
+        "is_real_mysql": _db_mode() == "mysql",
+        "db_mode": _db_mode(),
         "mysql_host": db_status["host"],
         "mysql_port": db_status["port"],
         "mysql_user": getattr(db_manager, "user", "root"),
@@ -495,7 +503,7 @@ def login_user(payload: LoginRequest) -> dict[str, Any]:
 @app.get("/api/auth/me")
 def get_me(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
     """Return the currently authenticated MySQL user."""
-    return {"user": user, "db_mode": _db_mode()}
+    return {"user": user, "db_mode": _db_mode(), "is_real_mysql": _db_mode() == "mysql"}
 
 
 def _resolve_history_email(
@@ -650,15 +658,57 @@ def admin_overview(
             if hasattr(db_manager, "list_ai_consultations")
             else []
         )
+        users_list = db_manager.list_users(limit=100) if hasattr(db_manager, "list_users") else []
         return {
             "admin": admin["email"],
             "db_mode": _db_mode(),
+            "is_real_mysql": _db_mode() == "mysql",
             "stats": db_manager.get_stats(),
+            "users": users_list,
             "crop_statuses": db_manager.list_crop_statuses(limit=25),
             "teams": db_manager.list_teams(limit=25),
             "recent_predictions": db_manager.list_predictions(limit=25),
             "recent_consultations": recent_consultations,
         }
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"MySQL unavailable: {exc}") from exc
+
+
+@app.get("/api/admin/users")
+def admin_list_users(
+    limit: int = Query(default=100, ge=1, le=200),
+    admin: dict[str, Any] = Depends(require_admin),
+) -> dict[str, Any]:
+    """Return all registered user accounts (without password hashes) for Admin Hub."""
+    try:
+        rows = db_manager.list_users(limit=limit) if hasattr(db_manager, "list_users") else []
+        return {"users": rows, "count": len(rows), "db_mode": _db_mode(), "is_real_mysql": _db_mode() == "mysql"}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"MySQL unavailable: {exc}") from exc
+
+
+@app.post("/api/admin/users")
+def admin_create_user(
+    payload: RegisterRequest,
+    admin: dict[str, Any] = Depends(require_admin),
+) -> dict[str, Any]:
+    """Allow Admin Hub to register a farmer directly into the active MySQL database."""
+    if not payload.password or len(payload.password.strip()) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
+    try:
+        user, _ = db_manager.register_user(
+            full_name=payload.full_name.strip(),
+            email=payload.email.strip(),
+            password=payload.password.strip(),
+            role="farmer",
+            region=payload.region.strip() or "Hyderabad, Telangana",
+            preferred_lang=payload.preferred_lang,
+        )
+        return {"user": user, "created_by": admin["email"], "db_mode": _db_mode()}
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"MySQL unavailable: {exc}") from exc
 
@@ -768,7 +818,9 @@ def admin_system_status(
         {"method": "POST", "path": "/api/auth/register", "auth": "Public", "purpose": "Create Farmer or Admin account in MySQL"},
         {"method": "POST", "path": "/api/auth/login", "auth": "Public", "purpose": "Authenticate account against MySQL PBKDF2-HMAC-SHA256 hash"},
         {"method": "GET", "path": "/api/auth/me", "auth": "Bearer Token", "purpose": "Verify active session token"},
-        {"method": "GET", "path": "/api/admin/overview", "auth": "Admin Bearer", "purpose": "Cross-user telemetry, advisories, teams & consultations"},
+        {"method": "GET", "path": "/api/admin/overview", "auth": "Admin Bearer", "purpose": "Cross-user telemetry, registered users, advisories, teams & consultations"},
+        {"method": "GET", "path": "/api/admin/users", "auth": "Admin Bearer", "purpose": "List all registered MySQL user profiles and activity counts"},
+        {"method": "POST", "path": "/api/admin/users", "auth": "Admin Bearer", "purpose": "Create a new farmer account directly inside MySQL"},
         {"method": "PUT", "path": "/api/admin/crops/{crop_name}", "auth": "Admin Bearer", "purpose": "Edit crop guides & ideal soil/weather targets live for Farmer UI"},
         {"method": "GET", "path": "/api/admin/system-status", "auth": "Admin Bearer", "purpose": "Detailed live ML, MySQL latency, runtime & API diagnostics"},
         {"method": "POST", "path": "/api/admin/crop-status", "auth": "Admin Bearer", "purpose": "Publish new regional crop advisory status"},
@@ -797,6 +849,8 @@ def admin_system_status(
         },
         "mysql": {
             **db_status,
+            "db_mode": _db_mode(),
+            "is_real_mysql": _db_mode() == "mysql",
             "ping_ms": mysql_ping_ms,
             "table_counts": stats,
             "env_file": str(PROJECT_ROOT / ".env"),

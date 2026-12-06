@@ -7,9 +7,10 @@ import secrets
 import sqlite3
 import tempfile
 import threading
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from db.security import hash_password, verify_password
 from db.seed_data import (
@@ -36,10 +37,15 @@ class SqliteFallbackManager:
         self._lock = threading.Lock()
         self._initialized = False
 
-    def _conn(self) -> sqlite3.Connection:
+    @contextmanager
+    def _conn(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(str(self.db_path), timeout=10.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
-        return conn
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
 
     def _ensure_ready(self) -> None:
         if self._initialized and self.db_path.exists():
@@ -462,6 +468,23 @@ class SqliteFallbackManager:
                 ).fetchall()
             else:
                 rows = conn.execute("SELECT * FROM ai_consultations ORDER BY id DESC LIMIT ?", (safe_limit,)).fetchall()
+            return [self._serialize(r) for r in rows]
+
+    def list_users(self, limit: int = 100) -> list[dict[str, Any]]:
+        self._ensure_ready()
+        safe_limit = max(1, min(int(limit), 200))
+        with self._lock, self._conn() as conn:
+            rows = conn.execute(
+                """
+                SELECT u.id, u.full_name, u.email, u.role, u.region, u.preferred_lang, u.created_at,
+                       (SELECT COUNT(*) FROM predictions p WHERE LOWER(p.user_email) = LOWER(u.email)) AS predictions_count,
+                       (SELECT COUNT(*) FROM ai_consultations a WHERE LOWER(a.user_email) = LOWER(u.email)) AS ai_consults_count
+                FROM users u
+                ORDER BY u.id DESC
+                LIMIT ?
+                """,
+                (safe_limit,),
+            ).fetchall()
             return [self._serialize(r) for r in rows]
 
     def get_stats(self) -> dict[str, int]:

@@ -328,6 +328,8 @@
           <span id="winHeaderEmail">farmer@cropsense.in</span>
           <span>•</span>
           <span id="winHeaderRegion">Hyderabad, Telangana</span>
+          <span class="win-pill" id="winHeaderId">ID #—</span>
+          <span class="win-pill" id="winDbBadge">MYSQL SYNC</span>
         </div>
       </div>
     </div>
@@ -434,8 +436,12 @@
         <div class="win-list">
           <div class="win-list-row">
             <div><strong id="winProfileName">Farmer</strong><span class="win-row-sub" id="winProfileEmail">farmer@cropsense.in</span></div>
+            <span class="win-pill" id="winProfileId">ID #—</span>
           </div>
-          <div class="win-list-row"><span>Region</span><strong id="winProfileRegion">Hyderabad, Telangana</strong></div>
+          <div class="win-list-row"><span>District / Region</span><strong id="winProfileRegion">Hyderabad, Telangana</strong></div>
+          <div class="win-list-row"><span>Preferred Language</span><strong id="winProfileLang">English (en)</strong></div>
+          <div class="win-list-row"><span>Member Since</span><strong id="winProfileJoined">—</strong></div>
+          <div class="win-list-row"><span>Account Database</span><strong id="winProfileDb">MySQL 8.0</strong></div>
         </div>
         <div style="display:flex;justify-content:flex-end">
           <button class="win-btn danger" id="winSignOutBtn" type="button">Sign Out of Account</button>
@@ -699,9 +705,14 @@
     });
   });
 
-  async function refreshDashboardData() {
-    const auth = window.CropSenseShared.getAuth();
-    const user = (auth && auth.user) || { full_name: 'Farmer', email: '', role: 'farmer', region: 'Hyderabad, Telangana' };
+  function formatLangLabel(code) {
+    const c = String(code || 'en').toLowerCase();
+    if (c === 'te') return 'తెలుగు (te)';
+    if (c === 'hi') return 'हिन्दी (hi)';
+    return 'English (en)';
+  }
+
+  function applyProfileDetails(user, dbMode) {
     const userEmail = String(user.email || '').trim();
     const hr = new Date().getHours();
     const greetWord = hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
@@ -712,10 +723,29 @@
     document.getElementById('winGreeting').textContent = `${greetWord}, ${firstName}`;
     document.getElementById('winHeaderEmail').textContent = userEmail || 'Signed in';
     document.getElementById('winHeaderRegion').textContent = user.region || 'Hyderabad, Telangana';
+    document.getElementById('winHeaderId').textContent = user.id ? `ID #${user.id}` : 'ID #LOCAL';
+    const dbBadge = document.getElementById('winDbBadge');
+    const isRealMysql = dbMode === 'mysql';
+    if (dbBadge) {
+      dbBadge.className = 'win-pill' + (isRealMysql ? '' : ' warn');
+      dbBadge.textContent = isRealMysql ? 'MYSQL 8 LIVE' : dbMode === 'cloud-sqlite' ? 'TEMP CLOUD DB' : 'LOCAL PREVIEW';
+    }
     document.getElementById('winProfileName').textContent = user.full_name || 'Farmer';
     document.getElementById('winProfileEmail').textContent = userEmail || 'Signed in';
+    document.getElementById('winProfileId').textContent = user.id ? `ID #${user.id}` : 'ID #LOCAL';
     document.getElementById('winProfileRole').textContent = String(user.role || 'farmer').toUpperCase();
     document.getElementById('winProfileRegion').textContent = user.region || 'Hyderabad, Telangana';
+    document.getElementById('winProfileLang').textContent = formatLangLabel(user.preferred_lang);
+    document.getElementById('winProfileJoined').textContent = user.created_at ? formatTimeShort(user.created_at) : 'Just now';
+    document.getElementById('winProfileDb').textContent = isRealMysql ? 'MySQL 8.0 Live' : dbMode === 'cloud-sqlite' ? 'Vercel Temporary SQLite (No MYSQL_HOST)' : 'Browser Local Preview';
+    return userEmail;
+  }
+
+  async function refreshDashboardData() {
+    const auth = window.CropSenseShared.getAuth();
+    let user = (auth && auth.user) || { full_name: 'Farmer', email: '', role: 'farmer', region: 'Hyderabad, Telangana' };
+    let dbMode = (auth && auth.dbMode) || 'mysql';
+    let userEmail = applyProfileDetails(user, dbMode);
     const canAdmin = window.CropSenseShared && window.CropSenseShared.isAdmin ? window.CropSenseShared.isAdmin() : false;
     document.getElementById('winAdminConsoleCard').style.display = canAdmin ? 'flex' : 'none';
 
@@ -727,11 +757,27 @@
 
     try {
       const headers = {};
-      if (auth && auth.token && !String(auth.token).startsWith('local-')) {
+      const hasToken = Boolean(auth && auth.token && !String(auth.token).startsWith('local-'));
+      if (hasToken) {
         headers['Authorization'] = 'Bearer ' + auth.token;
       }
-      const [hResp, advResp] = await Promise.all([fetch('/health'), fetch('/api/advisories')]);
+      const reqs = [fetch('/health'), fetch('/api/advisories')];
+      if (hasToken) reqs.push(fetch('/api/auth/me', { headers }));
+      const [hResp, advResp, meResp] = await Promise.all(reqs);
       const health = await hResp.json(), adv = await advResp.json();
+      if (meResp && meResp.ok) {
+        const me = await meResp.json();
+        if (me && me.user) {
+          user = me.user;
+          dbMode = me.db_mode || health.db_mode || dbMode;
+          if (window.CropSenseShared.setAuth) {
+            window.CropSenseShared.setAuth({ ...auth, user, dbMode });
+          }
+          userEmail = applyProfileDetails(user, dbMode);
+        }
+      } else if (health && health.db_mode) {
+        applyProfileDetails(user, health.db_mode);
+      }
       renderWinAdvisories(adv.crop_statuses || []);
 
       if (health.mysql_connected) {

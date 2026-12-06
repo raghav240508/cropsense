@@ -119,6 +119,32 @@
     </article>
   </section>
 
+  <article class="adm-card" style="margin-bottom:16px">
+    <div class="adm-card-head">
+      <span class="adm-card-title">Registered Users in Database (<code>users</code> table)</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="adm-pill" id="ovUsersDbBadge">MySQL 8.0</span>
+        <span class="adm-pill gold" id="ovUsersCountPill">0 Users</span>
+      </div>
+    </div>
+    <div class="adm-grid-4" style="margin-bottom:10px;gap:10px">
+      <div class="adm-field-group" style="margin:0"><label for="ovNewUserName">Full Name</label><input id="ovNewUserName" class="adm-input" type="text" placeholder="Farmer Name" /></div>
+      <div class="adm-field-group" style="margin:0"><label for="ovNewUserEmail">Email / Phone</label><input id="ovNewUserEmail" class="adm-input" type="text" placeholder="farmer@example.com" /></div>
+      <div class="adm-field-group" style="margin:0"><label for="ovNewUserRegion">District / Region</label><input id="ovNewUserRegion" class="adm-input" type="text" value="Hyderabad, Telangana" /></div>
+      <div class="adm-field-group" style="margin:0"><label for="ovNewUserPass">Password (min 4)</label><input id="ovNewUserPass" class="adm-input" type="password" placeholder="••••" /></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+      <span id="ovUserMsg" style="font-size:0.8rem;color:#8df08d"></span>
+      <button id="ovAddUserBtn" class="adm-btn primary" type="button">+ Add Farmer to MySQL</button>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>ID</th><th>Full Name</th><th>Email / Phone</th><th>Role</th><th>Region</th><th>Lang</th><th>Activity</th><th>Joined</th></tr></thead>
+        <tbody id="ovUsersBody"></tbody>
+      </table>
+    </div>
+  </article>
+
   <section class="adm-grid-2">
     <article class="adm-card">
       <div class="adm-card-head">
@@ -203,6 +229,27 @@
         </div>
       `).join('') || '<div class="adm-list-row">No field teams added yet.</div>';
 
+      const usersList = ov.users || [];
+      document.getElementById('ovUsersCountPill').textContent = `${usersList.length} Users`;
+      const dbBadge = document.getElementById('ovUsersDbBadge');
+      if (dbBadge) {
+        const realMysql = ov.is_real_mysql === true || ov.db_mode === 'mysql';
+        dbBadge.textContent = realMysql ? 'MYSQL 8.0 LIVE' : 'TEMP CLOUD SQLITE';
+        dbBadge.className = 'adm-pill' + (realMysql ? '' : ' gold');
+      }
+      document.getElementById('ovUsersBody').innerHTML = usersList.map(u => `
+        <tr>
+          <td><code>#${esc(u.id)}</code></td>
+          <td style="font-weight:700">${esc(u.full_name || '—')}</td>
+          <td><code>${esc(u.email || '—')}</code></td>
+          <td><span class="adm-pill ${u.role === 'admin' ? 'gold' : ''}">${esc(String(u.role || 'farmer').toUpperCase())}</span></td>
+          <td>${esc(u.region || 'Hyderabad, Telangana')}</td>
+          <td><code>${esc(u.preferred_lang || 'en')}</code></td>
+          <td><code>${Number(u.predictions_count || 0)} pred · ${Number(u.ai_consults_count || 0)} AI</code></td>
+          <td>${esc(formatTime(u.created_at))}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="8">No registered users found.</td></tr>';
+
       const preds = ov.recent_predictions || [];
       document.getElementById('ovPredBody').innerHTML = preds.slice(0, 12).map(p => `
         <tr>
@@ -265,6 +312,31 @@
       });
       document.getElementById('ovTeamName').value = '';
       msg.textContent = '✓ Agronomy team saved to MySQL!';
+      loadOverview();
+    } catch (err) {
+      msg.textContent = '✗ ' + err.message;
+    }
+  });
+
+  document.getElementById('ovAddUserBtn').addEventListener('click', async () => {
+    const full_name = (document.getElementById('ovNewUserName').value || '').trim();
+    const email = (document.getElementById('ovNewUserEmail').value || '').trim();
+    const region = (document.getElementById('ovNewUserRegion').value || '').trim() || 'Hyderabad, Telangana';
+    const password = (document.getElementById('ovNewUserPass').value || '').trim();
+    const msg = document.getElementById('ovUserMsg');
+    if (full_name.length < 2 || email.length < 4 || password.length < 4) {
+      msg.textContent = 'Enter full name, valid email/phone, and password (min 4 chars).';
+      return;
+    }
+    try {
+      await adminFetch('/api/admin/users', {
+        method: 'POST',
+        body: JSON.stringify({ full_name, email, password, region, role: 'farmer', preferred_lang: 'en' })
+      });
+      document.getElementById('ovNewUserName').value = '';
+      document.getElementById('ovNewUserEmail').value = '';
+      document.getElementById('ovNewUserPass').value = '';
+      msg.textContent = '✓ Farmer created in MySQL users table!';
       loadOverview();
     } catch (err) {
       msg.textContent = '✗ ' + err.message;

@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import ssl
+import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 import pymysql
 from dotenv import load_dotenv
@@ -25,6 +27,7 @@ from db.seed_data import (
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
+_SSL_PEM_PATH = Path(tempfile.gettempdir()) / "cropsense_mysql_ca.pem"
 
 
 class DatabaseManager:
@@ -41,54 +44,85 @@ class DatabaseManager:
         self._from_env = (
             host is None and port is None and user is None and password is None and database is None
         )
-        self.host = host or os.getenv("MYSQL_HOST", "localhost")
-        self.port = int(port or os.getenv("MYSQL_PORT", "3306"))
-        self.user = user or os.getenv("MYSQL_USER", "root")
-        self.password = (
-            password if password is not None else os.getenv("MYSQL_PASSWORD", "")
-        )
-        self.database = database or os.getenv("MYSQL_DATABASE", "cropsense_db")
+        self.host = (host if host is not None else os.getenv("MYSQL_HOST", "localhost")).strip() or "localhost"
+        self.port = int(port if port is not None else (os.getenv("MYSQL_PORT", "3306").strip() or "3306"))
+        self.user = (user if user is not None else os.getenv("MYSQL_USER", "root")).strip() or "root"
+        self.password = password if password is not None else os.getenv("MYSQL_PASSWORD", "")
+        self.database = (database if database is not None else os.getenv("MYSQL_DATABASE", "cropsense_db")).strip() or "cropsense_db"
+        self._schema_ready = False
 
     def reload_env(self) -> None:
         """Reload connection settings from .env and process environment."""
-        load_dotenv(BASE_DIR / ".env", override=True)
-        self.host = os.getenv("MYSQL_HOST", "localhost")
-        self.port = int(os.getenv("MYSQL_PORT", "3306"))
-        self.user = os.getenv("MYSQL_USER", "root")
+        if (BASE_DIR / ".env").exists():
+            load_dotenv(BASE_DIR / ".env", override=not bool(os.getenv("VERCEL")))
+        self.host = os.getenv("MYSQL_HOST", "localhost").strip() or "localhost"
+        self.port = int(os.getenv("MYSQL_PORT", "3306").strip() or "3306")
+        self.user = os.getenv("MYSQL_USER", "root").strip() or "root"
         self.password = os.getenv("MYSQL_PASSWORD", "")
-        self.database = os.getenv("MYSQL_DATABASE", "cropsense_db")
+        self.database = os.getenv("MYSQL_DATABASE", "cropsense_db").strip() or "cropsense_db"
 
     def save_env_file(self) -> Path:
-        """Persist working MySQL connection configuration to .env."""
+        """Persist working MySQL connection configuration to .env without erasing Ollama settings."""
         env_path = BASE_DIR / ".env"
-        env_path.write_text(
-            "# CropSense MySQL 8.0 Connection Configuration\n"
-            f"MYSQL_HOST={self.host}\n"
-            f"MYSQL_PORT={self.port}\n"
-            f"MYSQL_USER={self.user}\n"
-            f"MYSQL_PASSWORD={self.password}\n"
-            f"MYSQL_DATABASE={self.database}\n",
-            encoding="utf-8",
-        )
+        preserved: list[str] = []
+        if env_path.exists():
+            for line in env_path.read_text(encoding="utf-8").splitlines():
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#") or stripped.startswith("MYSQL_"):
+                    continue
+                preserved.append(line)
+
+        lines = [
+            "# CropSense MySQL 8.0 Connection Configuration",
+            f"MYSQL_HOST={self.host}",
+            f"MYSQL_PORT={self.port}",
+            f"MYSQL_USER={self.user}",
+            f"MYSQL_PASSWORD={self.password}",
+            f"MYSQL_DATABASE={self.database}",
+            *preserved,
+        ]
+        env_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
         self.reload_env()
         return env_path
+
+    def _ssl_arg(self) -> ssl.SSLContext | dict[str, Any] | None:
+        """Enable TLS for remote cloud MySQL providers (TiDB Cloud, Aiven, Railway, RDS)."""
+        if os.getenv("MYSQL_SSL_DISABLE", "").strip().lower() in ("1", "true", "yes"):
+            return None
+        ca_val = os.getenv("MYSQL_SSL_CA", "").strip()
+        is_local = self.host.lower() in ("localhost", "127.0.0.1", "::1")
+        if is_local and not ca_val:
+            return None
+        verify = os.getenv("MYSQL_SSL_VERIFY", "1").strip().lower() not in ("0", "false", "no")
+        if ca_val:
+            if "BEGIN CERTIFICATE" in ca_val:
+                _SSL_PEM_PATH.write_text(ca_val.replace("\\n", "\n"), encoding="utf-8")
+                return {"ca": str(_SSL_PEM_PATH), "check_hostname": verify, "verify_mode": verify}
+            return {"ca": ca_val, "check_hostname": verify, "verify_mode": verify}
+        if not verify:
+            return {"check_hostname": False, "verify_mode": False}
+        return ssl.create_default_context()
 
     @contextmanager
     def connect(self, use_database: bool = True) -> Iterator[pymysql.connections.Connection]:
         """Open a PyMySQL connection using DictCursor and ensure clean closure."""
         if self._from_env:
             self.reload_env()
-        conn = pymysql.connect(
-            host=self.host,
-            port=self.port,
-            user=self.user,
-            password=self.password,
-            database=self.database if use_database else None,
-            charset="utf8mb4",
-            cursorclass=DictCursor,
-            autocommit=True,
-            connect_timeout=5,
-        )
+        kwargs: dict[str, Any] = {
+            "host": self.host,
+            "port": self.port,
+            "user": self.user,
+            "password": self.password,
+            "database": self.database if use_database else None,
+            "charset": "utf8mb4",
+            "cursorclass": DictCursor,
+            "autocommit": True,
+            "connect_timeout": 6,
+        }
+        ssl_cfg = self._ssl_arg()
+        if ssl_cfg is not None:
+            kwargs["ssl"] = ssl_cfg
+        conn = pymysql.connect(**kwargs)
         try:
             yield conn
         finally:
@@ -609,6 +643,43 @@ class DatabaseManager:
                         (safe_limit,),
                     )
                 return [self._serialize_row(r) for r in cur.fetchall()]
+
+    def list_users(self, limit: int = 100) -> list[dict[str, Any]]:
+        """List registered CropSense users (without password hashes) and activity counts."""
+        safe_limit = max(1, min(int(limit), 200))
+        with self.connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT u.id, u.full_name, u.email, u.role, u.region, u.preferred_lang, u.created_at,
+                           (SELECT COUNT(*) FROM predictions p WHERE LOWER(p.user_email) = LOWER(u.email)) AS predictions_count,
+                           (SELECT COUNT(*) FROM ai_consultations a WHERE LOWER(a.user_email) = LOWER(u.email)) AS ai_consults_count
+                    FROM users u
+                    ORDER BY u.id DESC
+                    LIMIT %s
+                    """,
+                    (safe_limit,),
+                )
+                return [self._serialize_row(r) for r in cur.fetchall()]
+
+    def ensure_initialized(self, crop_profiles: dict[str, dict[str, float]] | None = None) -> None:
+        """Create schema & seed defaults once if connected to a blank/fresh Cloud MySQL DB."""
+        if self._schema_ready:
+            return
+        try:
+            with self.connect(use_database=True) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SHOW TABLES LIKE 'users'")
+                    has_users = cur.fetchone() is not None
+                    cur.execute("SHOW TABLES LIKE 'crops'")
+                    has_crops = cur.fetchone() is not None
+            if has_users and has_crops:
+                self._schema_ready = True
+                return
+        except Exception:
+            pass
+        self.init_schema_and_seed(crop_profiles or {})
+        self._schema_ready = True
 
     def get_stats(self) -> dict[str, int]:
         """Return record counts across all CropSense MySQL tables."""
