@@ -1,9 +1,10 @@
-"""Generate the professional, animated CropSense PowerPoint deck (docs/CropSense_Presentation.pptx)."""
+"""Generate the animated 9-slide CropSense PowerPoint deck (docs/CropSense_Presentation.pptx)
+strictly following the required project presentation template.
+"""
 
 from __future__ import annotations
 
 import json
-import os
 import pathlib
 import tempfile
 import matplotlib
@@ -23,7 +24,6 @@ OUT_PPTX = ROOT / "docs" / "CropSense_Presentation.pptx"
 
 # Palette — Dark Botanical Executive
 C_BG = RGBColor(0x07, 0x11, 0x0D)
-C_BG2 = RGBColor(0x0B, 0x1A, 0x14)
 C_CARD = RGBColor(0x0F, 0x22, 0x1A)
 C_CARD_DARK = RGBColor(0x0A, 0x17, 0x11)
 C_BORDER = RGBColor(0x27, 0x52, 0x3E)
@@ -33,66 +33,20 @@ C_GREEN_SOFT = RGBColor(0x8D, 0xF0, 0x8D)
 C_GOLD = RGBColor(0xF5, 0xA6, 0x42)
 C_GOLD_SOFT = RGBColor(0xFF, 0xD6, 0x8A)
 C_CYAN = RGBColor(0x38, 0xBD, 0xF8)
-C_CORAL = RGBColor(0xF8, 0x71, 0x71)
 C_WHITE = RGBColor(0xF4, 0xF9, 0xF5)
 C_MUTED = RGBColor(0xA6, 0xC2, 0xB2)
 
 FONT_MAIN = "Segoe UI"
 FONT_MONO = "Consolas"
+TOTAL_SLIDES = 9
 
 
 def generate_charts(asset_dir: pathlib.Path, meta: dict) -> tuple[pathlib.Path, pathlib.Path]:
-    """Render high-DPI dark-mode Matplotlib charts from real model_metadata.json."""
+    """Render high-DPI Matplotlib charts directly from model_metadata.json."""
     asset_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Feature Importances Horizontal Bar Chart
-    imps = meta.get("feature_importances", {})
-    labels_map = {
-        "rainfall": "Rainfall (mm)",
-        "humidity": "Humidity (%)",
-        "K": "Potassium (K)",
-        "P": "Phosphorus (P)",
-        "N": "Nitrogen (N)",
-        "temperature": "Temp (°C)",
-        "ph": "Soil pH",
-    }
-    ordered = sorted(imps.items(), key=lambda kv: kv[1])
-    names = [labels_map.get(k, k) for k, _ in ordered]
-    vals = [round(v * 100, 2) for _, v in ordered]
-    colors = ["#526b60", "#4f866a", "#3da372", "#34bd7c", "#3ddc84", "#9be15d", "#f5a642"]
-
-    fig, ax = plt.subplots(figsize=(6.2, 4.1), dpi=280)
-    fig.patch.set_alpha(0.0)
-    ax.set_facecolor("#0c1c15")
-    bars = ax.barh(names, vals, color=colors[: len(names)], height=0.58, edgecolor="none")
-    for bar, v in zip(bars, vals):
-        ax.text(
-            bar.get_width() + 0.55,
-            bar.get_y() + bar.get_height() / 2,
-            f"{v:.2f}%",
-            va="center",
-            ha="left",
-            color="#f4f9f5",
-            fontsize=10.5,
-            fontweight="bold",
-        )
-    ax.set_xlim(0, max(vals) + 5.0)
-    ax.tick_params(colors="#d4e8dc", labelsize=10.5)
-    for spine in ("top", "right"):
-        ax.spines[spine].set_visible(False)
-    for spine in ("bottom", "left"):
-        ax.spines[spine].set_color("#27523e")
-    ax.xaxis.grid(True, linestyle="--", alpha=0.22, color="#7ca890")
-    ax.set_axisbelow(True)
-    ax.set_xlabel("Gini Feature Importance (%)", color="#a6c2b2", fontsize=10, labelpad=8)
-    ax.set_title("Random Forest Feature Weights (cropRF.pkl)", color="#ffd68a", fontsize=11.5, fontweight="bold", pad=12)
-    plt.tight_layout()
-    imp_path = asset_dir / "chart_importances.png"
-    plt.savefig(imp_path, dpi=280, transparent=True)
-    plt.close(fig)
-
-    # 2. 7-Axis Soil Profile Radar Chart for Hero Slide
-    feats = ["N", "P", "K", "pH", "Temp", "Humidity", "Rainfall"]
+    # 1. 7-Axis Soil Profile Radar Chart for Title Slide
+    feats = ["N", "P", "K", "pH", "Temp", "Hum", "Rain"]
     rice_vals = [0.64, 0.30, 0.21, 0.45, 0.50, 0.82, 0.78]
     field_vals = [0.72, 0.42, 0.35, 0.55, 0.58, 0.76, 0.85]
     angles = np.linspace(0, 2 * np.pi, len(feats), endpoint=False).tolist()
@@ -100,7 +54,7 @@ def generate_charts(asset_dir: pathlib.Path, meta: dict) -> tuple[pathlib.Path, 
     rice_vals += rice_vals[:1]
     field_vals += field_vals[:1]
 
-    fig = plt.figure(figsize=(4.7, 4.5), dpi=280)
+    fig = plt.figure(figsize=(4.5, 4.3), dpi=260)
     fig.patch.set_alpha(0.0)
     ax = fig.add_subplot(111, polar=True)
     ax.set_facecolor("#0b1a14")
@@ -111,21 +65,66 @@ def generate_charts(asset_dir: pathlib.Path, meta: dict) -> tuple[pathlib.Path, 
     ax.set_theta_offset(np.pi / 2)
     ax.set_theta_direction(-1)
     ax.set_thetagrids(np.degrees(angles[:-1]), feats, color="#e8f5ec", fontsize=10, fontweight="bold")
-    ax.tick_params(axis="x", pad=12)
+    ax.tick_params(axis="x", pad=10)
     ax.set_ylim(0, 1.0)
     ax.set_yticklabels([])
     ax.yaxis.grid(True, color="#27523e", linestyle="-", linewidth=0.8)
     ax.xaxis.grid(True, color="#27523e", linestyle="-", linewidth=0.8)
     ax.spines["polar"].set_color("#2f634b")
-    leg = ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.06), ncol=2, frameon=False, fontsize=9.5)
+    leg = ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.05), ncol=2, frameon=False, fontsize=9.5)
     for t in leg.get_texts():
         t.set_color("#d7eadf")
     plt.tight_layout()
     radar_path = asset_dir / "chart_hero_radar.png"
-    plt.savefig(radar_path, dpi=280, transparent=True)
+    plt.savefig(radar_path, dpi=260, transparent=True)
     plt.close(fig)
 
-    return imp_path, radar_path
+    # 2. 6-Classifier Test Accuracy Benchmark Chart for Project Outcome Slide
+    comp = meta.get("classifier_comparison", [])
+    ordered = sorted(comp, key=lambda r: float(r.get("test_accuracy", 0)))
+    short_names = {
+        "Random Forest (Tuned)": "Random Forest",
+        "Gradient Boosting": "Grad. Boosting",
+        "SVM (RBF Kernel)": "SVM (RBF)",
+        "Decision Tree": "Decision Tree",
+        "K-Nearest Neighbors (k=5)": "KNN (k=5)",
+        "Logistic Regression": "Logistic Reg.",
+    }
+    names = [short_names.get(r["name"], r["name"]) for r in ordered]
+    accs = [round(float(r["test_accuracy"]) * 100, 2) for r in ordered]
+    bar_colors = ["#426657", "#467f66", "#3da372", "#34bd7c", "#9be15d", "#f5a642"]
+
+    fig, ax = plt.subplots(figsize=(5.7, 3.85), dpi=260)
+    fig.patch.set_alpha(0.0)
+    ax.set_facecolor("#0c1c15")
+    bars = ax.barh(names, accs, color=bar_colors[: len(names)], height=0.56)
+    for bar, v in zip(bars, accs):
+        ax.text(
+            bar.get_width() + 0.12,
+            bar.get_y() + bar.get_height() / 2,
+            f"{v:.2f}%",
+            va="center",
+            ha="left",
+            color="#f4f9f5",
+            fontsize=10,
+            fontweight="bold",
+        )
+    ax.set_xlim(95.5, 100.65)
+    ax.tick_params(colors="#d4e8dc", labelsize=10)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    for sp in ("bottom", "left"):
+        ax.spines[sp].set_color("#27523e")
+    ax.xaxis.grid(True, linestyle="--", alpha=0.22, color="#7ca890")
+    ax.set_axisbelow(True)
+    ax.set_xlabel("Holdout Test Accuracy (% · 440 samples)", color="#a6c2b2", fontsize=9.5, labelpad=6)
+    ax.set_title("6-Classifier Benchmark (22 Crops)", color="#ffd68a", fontsize=11.5, fontweight="bold", pad=10)
+    plt.tight_layout()
+    bench_path = asset_dir / "chart_benchmark.png"
+    plt.savefig(bench_path, dpi=260, transparent=True)
+    plt.close(fig)
+
+    return radar_path, bench_path
 
 
 def new_deck() -> Presentation:
@@ -135,14 +134,15 @@ def new_deck() -> Presentation:
     return prs
 
 
-def add_bg(slide, slide_num: int | None = None, total: int = 10) -> None:
-    """Apply dark background scaffold + top bar accent + subtle footer."""
+_CARD_STRIPS: dict[int, object] = {}
+
+
+def add_bg(slide, slide_num: int) -> None:
     bg = slide.background
     fill = bg.fill
     fill.solid()
     fill.fore_color.rgb = C_BG
 
-    # Top sleek accent bar (left emerald + right gold)
     bar_l = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(9.2), Inches(0.06))
     bar_l.fill.solid()
     bar_l.fill.fore_color.rgb = C_GREEN
@@ -153,33 +153,30 @@ def add_bg(slide, slide_num: int | None = None, total: int = 10) -> None:
     bar_r.fill.fore_color.rgb = C_GOLD
     bar_r.line.fill.background()
 
-    if slide_num is not None:
-        ft = slide.shapes.add_textbox(Inches(0.65), Inches(7.02), Inches(8.5), Inches(0.32))
-        tf = ft.text_frame
-        tf.margin_left = tf.margin_top = 0
-        p = tf.paragraphs[0]
-        r = p.add_run()
-        r.text = "CROPSENSE AI  ·  FASTAPI · SCIKIT-LEARN · THREE.JS · MYSQL 8.0"
-        r.font.name = FONT_MONO
-        r.font.size = Pt(9.5)
-        r.font.color.rgb = RGBColor(0x6D, 0x8C, 0x7B)
+    ft = slide.shapes.add_textbox(Inches(0.65), Inches(7.04), Inches(9.5), Inches(0.3))
+    tf = ft.text_frame
+    tf.margin_left = tf.margin_top = 0
+    r = tf.paragraphs[0].add_run()
+    r.text = "CROPSENSE AI  ·  FASTAPI · SCIKIT-LEARN · OLLAMA · MYSQL 8.0 · VERCEL"
+    r.font.name = FONT_MONO
+    r.font.size = Pt(9.5)
+    r.font.color.rgb = RGBColor(0x6D, 0x8C, 0x7B)
 
-        pg = slide.shapes.add_textbox(Inches(11.3), Inches(7.02), Inches(1.4), Inches(0.32))
-        ptf = pg.text_frame
-        ptf.margin_right = ptf.margin_top = 0
-        pp = ptf.paragraphs[0]
-        pp.alignment = PP_ALIGN.RIGHT
-        pr = pp.add_run()
-        pr.text = f"{slide_num:02d} / {total:02d}"
-        pr.font.name = FONT_MONO
-        pr.font.size = Pt(10)
-        pr.font.bold = True
-        pr.font.color.rgb = C_GOLD_SOFT
+    pg = slide.shapes.add_textbox(Inches(11.3), Inches(7.04), Inches(1.4), Inches(0.3))
+    ptf = pg.text_frame
+    ptf.margin_right = ptf.margin_top = 0
+    pp = ptf.paragraphs[0]
+    pp.alignment = PP_ALIGN.RIGHT
+    pr = pp.add_run()
+    pr.text = f"{slide_num:02d} / {TOTAL_SLIDES:02d}"
+    pr.font.name = FONT_MONO
+    pr.font.size = Pt(10)
+    pr.font.bold = True
+    pr.font.color.rgb = C_GOLD_SOFT
 
 
 def add_header(slide, kicker: str, title: str, anim_shapes: list) -> None:
-    """Create unified top section badge + crisp slide headline."""
-    pill = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.65), Inches(0.35), Inches(3.2), Inches(0.34))
+    pill = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.65), Inches(0.32), Inches(3.6), Inches(0.34))
     pill.adjustments[0] = 0.5
     pill.fill.solid()
     pill.fill.fore_color.rgb = RGBColor(0x13, 0x2F, 0x22)
@@ -189,29 +186,24 @@ def add_header(slide, kicker: str, title: str, anim_shapes: list) -> None:
     ptf.word_wrap = False
     ptf.margin_left = Inches(0.14)
     ptf.margin_top = ptf.margin_bottom = 0
-    p = ptf.paragraphs[0]
-    r = p.add_run()
+    r = ptf.paragraphs[0].add_run()
     r.text = kicker.upper()
     r.font.name = FONT_MONO
-    r.font.size = Pt(10)
+    r.font.size = Pt(9.5)
     r.font.bold = True
     r.font.color.rgb = C_GREEN_SOFT
 
-    tb = slide.shapes.add_textbox(Inches(0.65), Inches(0.75), Inches(12.0), Inches(0.62))
+    tb = slide.shapes.add_textbox(Inches(0.65), Inches(0.72), Inches(12.0), Inches(0.6))
     tf = tb.text_frame
     tf.word_wrap = True
     tf.margin_left = tf.margin_top = 0
-    tp = tf.paragraphs[0]
-    tr = tp.add_run()
+    tr = tf.paragraphs[0].add_run()
     tr.text = title
     tr.font.name = FONT_MAIN
-    tr.font.size = Pt(28)
+    tr.font.size = Pt(27)
     tr.font.bold = True
     tr.font.color.rgb = C_WHITE
     anim_shapes.append(("fade", tb))
-
-
-_CARD_STRIPS: dict[int, object] = {}
 
 
 def add_card(
@@ -227,12 +219,11 @@ def add_card(
     card = slide.shapes.add_shape(
         MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height)
     )
-    card.adjustments[0] = 0.06
+    card.adjustments[0] = 0.05
     card.fill.solid()
     card.fill.fore_color.rgb = bg_color
     card.line.color.rgb = border_color
     card.line.width = Pt(1.25)
-
     if accent_top is not None:
         strip = slide.shapes.add_shape(
             MSO_SHAPE.RECTANGLE, Inches(left + 0.14), Inches(top + 0.01), Inches(width - 0.28), Inches(0.05)
@@ -253,28 +244,28 @@ def add_bullets_box(
     heading: str,
     bullets: list[tuple[str, str]],
     heading_color: RGBColor = C_GOLD_SOFT,
-    font_size: float = 14,
+    font_size: float = 13.5,
+    space_after: float = 7,
 ):
-    """Add crisp styled heading + bold-lead bullets inside a card."""
     tb = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = tb.text_frame
     tf.word_wrap = True
-    tf.margin_left = tf.margin_right = Inches(0.06)
+    tf.margin_left = tf.margin_right = Inches(0.04)
     tf.margin_top = tf.margin_bottom = 0
 
     hp = tf.paragraphs[0]
-    hp.space_after = Pt(10)
+    hp.space_after = Pt(8)
     hr = hp.add_run()
     hr.text = heading
     hr.font.name = FONT_MAIN
-    hr.font.size = Pt(16.5)
+    hr.font.size = Pt(15.5)
     hr.font.bold = True
     hr.font.color.rgb = heading_color
 
     for lead, body in bullets:
         p = tf.add_paragraph()
-        p.space_after = Pt(8)
-        p.line_spacing = 1.18
+        p.space_after = Pt(space_after)
+        p.line_spacing = 1.15
 
         dot = p.add_run()
         dot.text = "▸ "
@@ -312,16 +303,15 @@ def add_kpi_tile(
     border_color: RGBColor = C_BORDER,
 ):
     card = add_card(slide, left, top, width, height, border_color=border_color, bg_color=C_CARD_DARK, accent_top=val_color)
-    tb = slide.shapes.add_textbox(Inches(left + 0.18), Inches(top + 0.14), Inches(width - 0.36), Inches(height - 0.24))
+    tb = slide.shapes.add_textbox(Inches(left + 0.16), Inches(top + 0.14), Inches(width - 0.32), Inches(height - 0.22))
     tf = tb.text_frame
     tf.word_wrap = True
     tf.margin_left = tf.margin_top = 0
 
-    p1 = tf.paragraphs[0]
-    r1 = p1.add_run()
+    r1 = tf.paragraphs[0].add_run()
     r1.text = value
     r1.font.name = FONT_MAIN
-    r1.font.size = Pt(24)
+    r1.font.size = Pt(22)
     r1.font.bold = True
     r1.font.color.rgb = val_color
 
@@ -330,7 +320,7 @@ def add_kpi_tile(
     r2 = p2.add_run()
     r2.text = label
     r2.font.name = FONT_MAIN
-    r2.font.size = Pt(12.5)
+    r2.font.size = Pt(12)
     r2.font.bold = True
     r2.font.color.rgb = C_WHITE
 
@@ -347,9 +337,8 @@ def add_kpi_tile(
 def build_presentation() -> list[tuple[int, int, list[tuple[str, list[int]]]]]:
     meta = json.loads(META_PATH.read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory(prefix="cs_ppt_") as tmp:
-        imp_png, radar_png = generate_charts(pathlib.Path(tmp), meta)
+        radar_png, bench_png = generate_charts(pathlib.Path(tmp), meta)
         prs = new_deck()
-        # Track animations grouped by card/element batch so shapes inside the same card animate together
         plan: list[tuple[int, int, list[tuple[str, list[int]]]]] = []
 
         def reg_anim(slide, specs: list[tuple[str, list]]) -> list[tuple[str, list[int]]]:
@@ -368,72 +357,77 @@ def build_presentation() -> list[tuple[int, int, list[tuple[str, list[int]]]]]:
             return out
 
         # =====================================================================
-        # SLIDE 1 — HERO TITLE SLIDE
+        # SLIDE 1 — TITLE SLIDE (Project ID | Title | Team | Mentors | Date)
         # =====================================================================
         s1 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s1, slide_num=1)
 
-        pill1 = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.75), Inches(0.85), Inches(4.55), Inches(0.38))
+        pill1 = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.72), Inches(0.58), Inches(6.9), Inches(0.38))
         pill1.adjustments[0] = 0.5
         pill1.fill.solid()
         pill1.fill.fore_color.rgb = RGBColor(0x13, 0x33, 0x24)
         pill1.line.color.rgb = C_GREEN
         p1tf = pill1.text_frame
         p1tf.margin_left = Inches(0.16)
-        p1p = p1tf.paragraphs[0]
-        p1r = p1p.add_run()
-        p1r.text = "PRECISION AGRICULTURE · AI + 3D + MYSQL 8.0"
+        p1r = p1tf.paragraphs[0].add_run()
+        p1r.text = "PROJECT TEAM / GROUP ID: [PROJECT ID]   |   DATE: 06-Dec-2026"
         p1r.font.name = FONT_MONO
         p1r.font.size = Pt(10.5)
         p1r.font.bold = True
         p1r.font.color.rgb = C_GREEN_SOFT
 
-        h_box = s1.shapes.add_textbox(Inches(0.75), Inches(1.42), Inches(7.3), Inches(2.5))
+        h_box = s1.shapes.add_textbox(Inches(0.72), Inches(1.15), Inches(7.4), Inches(2.2))
         htf = h_box.text_frame
         htf.word_wrap = True
         htf.margin_left = htf.margin_top = 0
-        hp = htf.paragraphs[0]
-        hr = hp.add_run()
+        hr = htf.paragraphs[0].add_run()
         hr.text = "CropSense AI"
         hr.font.name = FONT_MAIN
-        hr.font.size = Pt(52)
+        hr.font.size = Pt(50)
         hr.font.bold = True
         hr.font.color.rgb = C_WHITE
 
         sp = htf.add_paragraph()
-        sp.space_before = Pt(8)
+        sp.space_before = Pt(6)
         sr = sp.add_run()
-        sr.text = "Smart Crop Recommendation, 3D Field Simulation & Real-Time Agronomy Platform"
+        sr.text = "22-Crop Recommendation System, Anomaly Guardrails & AI Agronomy Suite"
         sr.font.name = FONT_MAIN
-        sr.font.size = Pt(20)
+        sr.font.size = Pt(18.5)
+        sr.font.bold = True
         sr.font.color.rgb = C_GOLD_SOFT
 
-        sp2 = htf.add_paragraph()
-        sp2.space_before = Pt(10)
-        sr2 = sp2.add_run()
-        sr2.text = "Random Forest Inference · Interactive Cultivation Blueprint · Full EN / తెలుగు / हिन्दी UX"
-        sr2.font.name = FONT_MAIN
-        sr2.font.size = Pt(13)
-        sr2.font.color.rgb = C_MUTED
+        team_card = add_card(s1, 0.72, 3.35, 7.35, 1.82, border_color=C_BORDER_GOLD, bg_color=C_CARD, accent_top=C_GOLD)
+        team_tb = add_bullets_box(
+            s1, 0.96, 3.53, 6.9, 1.55,
+            "TEAM & MENTOR DETAILS",
+            [
+                ("Team Members:", "Raghav [Roll Number]   ·   [Member 2 — Name & Roll Number]"),
+                ("Mentors:", "[Mentor Name(s)]   ·   Project Review & Guidance"),
+                ("Live Portal:", "https://cropsense-theta.vercel.app   ·   GitHub: raghav240508/cropsense"),
+            ],
+            heading_color=C_GOLD,
+            font_size=12.5,
+            space_after=5,
+        )
 
-        k1_c, k1_t = add_kpi_tile(s1, 0.75, 4.55, 2.32, 1.55, "99.55%", "ML Accuracy", "Random Forest · 5-Fold CV", C_GREEN, C_BORDER)
-        k2_c, k2_t = add_kpi_tile(s1, 3.28, 4.55, 2.32, 1.55, "22 Crops", "Best-3 Predictions", "7 Soil & Weather Inputs", C_GOLD, C_BORDER_GOLD)
-        k3_c, k3_t = add_kpi_tile(s1, 5.81, 4.55, 2.32, 1.55, "MySQL 8.0", "Live 7-Table DB", "Per-User & Admin Sync", C_CYAN, C_BORDER)
+        k1_c, k1_t = add_kpi_tile(s1, 0.72, 5.4, 2.34, 1.35, "99.55%", "RF Accuracy", "5-Fold CV: 99.60%", C_GREEN, C_BORDER)
+        k2_c, k2_t = add_kpi_tile(s1, 3.22, 5.4, 2.34, 1.35, "22 Crops", "Best-3 + OOD", "7 Soil & Weather Inputs", C_GOLD, C_BORDER_GOLD)
+        k3_c, k3_t = add_kpi_tile(s1, 5.72, 5.4, 2.35, 1.35, "Full-Stack", "MySQL + Vercel", "Local Ollama + Fallback", C_CYAN, C_BORDER)
 
-        hero_card = add_card(s1, 8.45, 0.95, 4.25, 5.15, border_color=C_BORDER, bg_color=C_CARD_DARK, accent_top=C_GOLD)
-        hero_pic = s1.shapes.add_picture(str(radar_png), Inches(8.62), Inches(1.22), width=Inches(3.92))
-        cap = s1.shapes.add_textbox(Inches(8.65), Inches(5.45), Inches(3.85), Inches(0.5))
-        ctf = cap.text_frame
-        cp = ctf.paragraphs[0]
+        hero_card = add_card(s1, 8.42, 0.88, 4.26, 5.87, border_color=C_BORDER, bg_color=C_CARD_DARK, accent_top=C_GREEN)
+        hero_pic = s1.shapes.add_picture(str(radar_png), Inches(8.62), Inches(1.22), width=Inches(3.86))
+        cap = s1.shapes.add_textbox(Inches(8.62), Inches(5.78), Inches(3.86), Inches(0.7))
+        cp = cap.text_frame.paragraphs[0]
         cp.alignment = PP_ALIGN.CENTER
         cr = cp.add_run()
-        cr.text = "7-Axis Soil Fit vs Crop Target Profile"
+        cr.text = "7-Axis Soil & Climate Fit Profile\nN · P · K · pH · Temp · Humidity · Rainfall"
         cr.font.name = FONT_MONO
         cr.font.size = Pt(10)
         cr.font.color.rgb = C_MUTED
 
         plan.append((1, 3849, reg_anim(s1, [
             ("fade", [h_box]),
+            ("fly", [team_card, team_tb]),
             ("fly", [k1_c, k1_t]),
             ("fly", [k2_c, k2_t]),
             ("fly", [k3_c, k3_t]),
@@ -441,461 +435,489 @@ def build_presentation() -> list[tuple[int, int, list[tuple[str, list[int]]]]]:
         ])))
 
         # =====================================================================
-        # SLIDE 2 — PROBLEM & SOLUTION
+        # SLIDE 2 — CONTENTS
         # =====================================================================
         s2 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s2, slide_num=2)
         s2_anims = []
-        add_header(s2, "01 · Motivation", "Why Traditional Farming Fails & How CropSense Solves It", s2_anims)
+        add_header(s2, "02 · Agenda", "Contents", s2_anims)
 
-        c_prob = add_card(s2, 0.65, 1.65, 5.8, 4.95, border_color=C_BORDER_GOLD, bg_color=C_CARD, accent_top=C_GOLD)
-        t_prob = add_bullets_box(
-            s2, 0.92, 1.95, 5.25, 4.4,
-            "THE AGRICULTURAL GAP",
+        c2_l = add_card(s2, 0.65, 1.6, 5.86, 5.08, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GREEN)
+        t2_l = add_bullets_box(
+            s2, 0.92, 1.85, 5.32, 4.6,
+            "Part I · Problem & Design",
             [
-                ("Static Guesswork:", "Legacy crop habits ignore rapid shifts in soil NPK, pH, and rainfall."),
-                ("Missing Prescriptions:", "Generic advice lacks exact Urea, DAP, MOP, or lime kg/ha doses."),
-                ("Language Barriers:", "English-only agronomy tools exclude regional Telugu & Hindi farmers."),
-                ("Disconnected Updates:", "Static pamphlets cannot push live advisories or crop target updates."),
-            ],
-            heading_color=C_GOLD,
-            font_size=14.5,
-        )
-
-        c_sol = add_card(s2, 6.85, 1.65, 5.83, 4.95, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GREEN)
-        t_sol = add_bullets_box(
-            s2, 7.12, 1.95, 5.28, 4.4,
-            "CROPSENSE PRECISION SOLUTION",
-            [
-                ("Best-3 ML Engine:", "Predicts optimal crops at 99.55% accuracy with safety bound checks."),
-                ("Actionable Fertilizer Math:", "Live AI Concierge calculates Urea, DAP, MOP & pH amendments."),
-                ("One-Click EN / తె / हि:", "Header selector translates all 9 pages & AI replies instantly."),
-                ("Live Admin-to-Farmer Sync:", "Admin crop updates commit to MySQL 8.0 and sync to farmers live."),
+                ("01 · Title Slide:", "Project ID, Team Members, Mentors & Date"),
+                ("02 · Contents:", "Structured Presentation Roadmap"),
+                ("03 · Introduction:", "User Need, Abstract, Objectives & Tech Stack"),
+                ("04 · Requirement:", "Web App Outcome & Feature Matrix"),
+                ("05 · Design:", "Use Case Flow, System Architecture & DB Schema"),
             ],
             heading_color=C_GREEN_SOFT,
             font_size=14.5,
+            space_after=11,
+        )
+
+        c2_r = add_card(s2, 6.82, 1.6, 5.86, 5.08, border_color=C_BORDER_GOLD, bg_color=C_CARD, accent_top=C_GOLD)
+        t2_r = add_bullets_box(
+            s2, 7.09, 1.85, 5.32, 4.6,
+            "Part II · Engineering & Impact",
+            [
+                ("06 · Development:", "Modules, Coding Workflow, Tools & Test Cases"),
+                ("07 · Project Outcome:", "ML Benchmarks, Stability, Challenges & Scope"),
+                ("08 · Conclusion:", "Live Vercel / GitHub URLs & Skills Learned"),
+                ("09 · Thank You!:", "Closing Remarks & Live Q&A"),
+            ],
+            heading_color=C_GOLD_SOFT,
+            font_size=14.5,
+            space_after=14,
         )
 
         plan.append((2, 3853, reg_anim(s2, [
             ("fade", [s2_anims[0][1]]),
-            ("fly", [c_prob, t_prob]),
-            ("fly", [c_sol, t_sol]),
+            ("fly", [c2_l, t2_l]),
+            ("fly", [c2_r, t2_r]),
         ])))
 
         # =====================================================================
-        # SLIDE 3 — 4-TIER SYSTEM ARCHITECTURE
+        # SLIDE 3 — INTRODUCTION
         # =====================================================================
         s3 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s3, slide_num=3)
         s3_anims = []
-        add_header(s3, "02 · Architecture", "4-Tier Full-Stack Architecture", s3_anims)
+        add_header(s3, "03 · Introduction", "Problem Statement, Objectives & Tech Stack", s3_anims)
 
-        tiers = [
-            ("TIER 1", "3D Multi-Page UI", C_GREEN, [
-                ("Frontend:", "9 dedicated HTML5 + CSS3 + ES6 pages"),
-                ("3D WebGL:", "Three.js tree hero & 22-crop diorama"),
-                ("Navigation:", "Unified 4-link navbar + Voice input"),
-                ("i18n:", "Global DOM translator (EN / TE / HI)"),
-            ]),
-            ("TIER 2", "FastAPI REST API", C_GOLD, [
-                ("Server:", "FastAPI + Uvicorn ASGI on :8000"),
-                ("Validation:", "Strict Pydantic v2 request models"),
-                ("Auth & RBAC:", "Bearer sessions (Farmer vs Admin)"),
-                ("AI Engine:", "/api/ai-ask agronomy endpoint"),
-            ]),
-            ("TIER 3", "ML Inference Core", C_CYAN, [
-                ("Classifier:", "GridSearchCV RandomForest (cropRF.pkl)"),
-                ("Outputs:", "Top-3 ranked crops + probabilities"),
-                ("Guardrails:", "Out-of-bounds & <60% confidence check"),
-                ("Metadata:", "Feature bounds & importance scores"),
-            ]),
-            ("TIER 4", "MySQL 8.0 Storage", C_GREEN_SOFT, [
-                ("Database:", "cropsense_db (InnoDB, utf8mb4)"),
-                ("7 Tables:", "users, sessions, crops, predictions, AI logs"),
-                ("Security:", "Salted PBKDF2-HMAC-SHA256 hashes"),
-                ("Isolation:", "Per-user query scoping & admin audit"),
-            ]),
-        ]
+        i1_c = add_card(s3, 0.65, 1.55, 5.9, 2.45, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GOLD)
+        i1_t = add_bullets_box(
+            s3, 0.88, 1.75, 5.45, 2.15,
+            "End-User Need & Problem Statement",
+            [
+                ("Soil Uncertainty:", "Growers lack scientific NPK, pH & weather-matched crop picks."),
+                ("Blind ML Risk:", "Standard classifiers predict even on extreme/unusual inputs."),
+                ("Language Gap:", "Farmers need EN / తెలుగు / हिन्दी actionable field plans."),
+            ],
+            heading_color=C_GOLD_SOFT,
+            font_size=13,
+            space_after=6,
+        )
 
-        s3_specs = [("fade", [s3_anims[0][1]])]
-        for idx, (tag, head, col, items) in enumerate(tiers):
-            left = 0.65 + idx * 3.07
-            c = add_card(s3, left, 1.65, 2.86, 4.95, border_color=C_BORDER, bg_color=C_CARD, accent_top=col)
-            pill = s3.shapes.add_textbox(Inches(left + 0.18), Inches(1.86), Inches(2.5), Inches(0.28))
-            ptf = pill.text_frame
-            ptf.margin_left = ptf.margin_top = 0
-            pr = ptf.paragraphs[0].add_run()
-            pr.text = tag
-            pr.font.name = FONT_MONO
-            pr.font.size = Pt(10.5)
-            pr.font.bold = True
-            pr.font.color.rgb = col
-            tb = add_bullets_box(s3, left + 0.16, 2.22, 2.54, 4.15, head, items, heading_color=C_WHITE, font_size=12.5)
-            s3_specs.append(("fly", [c, pill, tb]))
+        i2_c = add_card(s3, 0.65, 4.22, 5.9, 2.52, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GREEN)
+        i2_t = add_bullets_box(
+            s3, 0.88, 4.42, 5.45, 2.22,
+            "Project Objectives (Solution Impact)",
+            [
+                ("Accurate Best-3:", "Rank top 3 crops across 22 classes with probability meters."),
+                ("Input Guardrails:", "Detect out-of-range fields & flag unusual multivariate combos."),
+                ("Actionable AI:", "Generate cultivation stages, AgTech ROI & precision kits."),
+            ],
+            heading_color=C_GREEN_SOFT,
+            font_size=13,
+            space_after=6,
+        )
 
-        plan.append((3, 2819, reg_anim(s3, s3_specs)))
+        i3_c = add_card(s3, 6.82, 1.55, 5.86, 5.19, border_color=C_BORDER_GOLD, bg_color=C_CARD_DARK, accent_top=C_CYAN)
+        i3_t = add_bullets_box(
+            s3, 7.08, 1.8, 5.36, 4.75,
+            "Technology Stack",
+            [
+                ("ML & Safety:", "Python 3.14, Scikit-learn 1.9, IsolationForest, NumPy, Joblib."),
+                ("Backend API:", "FastAPI, Pydantic validation, Uvicorn, PyMySQL."),
+                ("Database:", "MySQL 8.0 (local 7 tables) + /tmp SQLite fallback on Vercel."),
+                ("AI Concierge:", "Local Ollama (qwen3:4b) + CropSense rule-based fallback."),
+                ("Frontend & 3D:", "Three.js 3D farm/plant views, responsive HTML/CSS/ES6."),
+                ("QA & Cloud:", "Pytest (13 tests), Chrome CDP, Git/GitHub & Vercel CLI."),
+            ],
+            heading_color=C_CYAN,
+            font_size=13.5,
+            space_after=10,
+        )
+
+        plan.append((3, 3853, reg_anim(s3, [
+            ("fade", [s3_anims[0][1]]),
+            ("fly", [i1_c, i1_t]),
+            ("fly", [i2_c, i2_t]),
+            ("fly", [i3_c, i3_t]),
+        ])))
 
         # =====================================================================
-        # SLIDE 4 — END-TO-END WORKFLOW (6 STEPS)
+        # SLIDE 4 — REQUIREMENT
         # =====================================================================
         s4 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s4, slide_num=4)
         s4_anims = []
-        add_header(s4, "03 · User & Data Flow", "End-to-End Platform Workflow", s4_anims)
+        add_header(s4, "04 · Requirement", "Deliverable Outcome & Core Feature List", s4_anims)
 
-        steps = [
-            ("01", "3D Home Discovery (/)", "Scroll Seed → Rain → Tree journey & pick EN / తెలుగు / हिन्दी in header.", C_GREEN),
-            ("02", "Role Auth Gate (/login)", "Sign in as Farmer or Admin via PBKDF2 MySQL session tokens.", C_GOLD),
-            ("03", "7 Field Inputs", "Enter N, P, K, pH (0–14), Temp (0–100°C), Humidity & Rain via sliders or Voice.", C_GREEN),
-            ("04", "Best-3 Prediction", "cropRF.pkl predicts Top-3 crops, grows 3D plant, renders 7-axis radar & saves to DB.", C_CYAN),
-            ("05", "AI Plan & Concierge", "View 5 growth stages, AgTech ROI, procurement kit & fertilizer math via /api/ai-ask.", C_GOLD),
-            ("06", "Dashboards & Admin", "Isolated Farmer activity log (/dashboard) + 4-page Admin Suite (/admin*).", C_GREEN_SOFT),
-        ]
+        r_top = add_card(s4, 0.65, 1.48, 12.03, 0.66, border_color=C_BORDER_GOLD, bg_color=C_CARD_DARK)
+        r_tb = s4.shapes.add_textbox(Inches(0.9), Inches(1.62), Inches(11.5), Inches(0.4))
+        rr = r_tb.text_frame.paragraphs[0].add_run()
+        rr.text = "PRODUCT OUTCOME:   Full-Stack Web Application (Live on Vercel + Local MySQL / Ollama Support)"
+        rr.font.name = FONT_MONO
+        rr.font.size = Pt(12)
+        rr.font.bold = True
+        rr.font.color.rgb = C_GOLD_SOFT
 
-        s4_specs = [("fade", [s4_anims[0][1]])]
-        for idx, (num, stitle, desc, col) in enumerate(steps):
-            row, col_i = divmod(idx, 3)
-            left = 0.65 + col_i * 4.08
-            top = 1.65 + row * 2.58
-            c = add_card(s4, left, top, 3.86, 2.28, border_color=C_BORDER, bg_color=C_CARD, accent_top=col)
-            badge = s4.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left + 0.22), Inches(top + 0.24), Inches(0.58), Inches(0.36))
-            badge.adjustments[0] = 0.35
-            badge.fill.solid()
-            badge.fill.fore_color.rgb = col
-            badge.line.fill.background()
-            btf = badge.text_frame
-            btf.margin_left = btf.margin_right = btf.margin_top = btf.margin_bottom = 0
-            bp = btf.paragraphs[0]
-            bp.alignment = PP_ALIGN.CENTER
-            br = bp.add_run()
-            br.text = num
-            br.font.name = FONT_MONO
-            br.font.size = Pt(12)
-            br.font.bold = True
-            br.font.color.rgb = RGBColor(0x06, 0x11, 0x0B)
+        rc1_c = add_card(s4, 0.65, 2.34, 3.86, 4.4, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GREEN)
+        rc1_t = add_bullets_box(
+            s4, 0.86, 2.56, 3.45, 4.0,
+            "1. ML & Recommendation",
+            [
+                ("7 Bounded Inputs:", "N (0–250), P (0–250), K (0–300), pH (0–14), Temp, Hum, Rain."),
+                ("Best-3 Ranking:", "Animated gauge + confidence bars for top 3 crops."),
+                ("22-Crop Reference:", "Interactive table & dropdown loading all 7 inputs."),
+                ("Range & OOD Flags:", "Live badges + unusual combination caution banner."),
+            ],
+            heading_color=C_GREEN_SOFT,
+            font_size=12.8,
+            space_after=8,
+        )
 
-            tb = s4.shapes.add_textbox(Inches(left + 0.92), Inches(top + 0.24), Inches(2.74), Inches(1.82))
-            tf = tb.text_frame
-            tf.word_wrap = True
-            tf.margin_left = tf.margin_top = 0
-            p1 = tf.paragraphs[0]
-            r1 = p1.add_run()
-            r1.text = stitle
-            r1.font.name = FONT_MAIN
-            r1.font.size = Pt(15)
-            r1.font.bold = True
-            r1.font.color.rgb = C_WHITE
+        rc2_c = add_card(s4, 4.73, 2.34, 3.86, 4.4, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GOLD)
+        rc2_t = add_bullets_box(
+            s4, 4.94, 2.56, 3.45, 4.0,
+            "2. AI Search & Localization",
+            [
+                ("Dynamic Blueprint:", "Cultivation stages, Modern Tech ROI & Precision Kit."),
+                ("Dual AI Engine:", "Local Ollama qwen3:4b + cloud CropSense AI fallback."),
+                ("Agronomy Q&A:", "Interactive concierge answering NPK, pest & irrigation Qs."),
+                ("3-Language UI:", "Single header dropdown switches EN, తెలుగు & हिन्दी."),
+            ],
+            heading_color=C_GOLD_SOFT,
+            font_size=12.8,
+            space_after=8,
+        )
 
-            p2 = tf.add_paragraph()
-            p2.space_before = Pt(6)
-            p2.line_spacing = 1.2
-            r2 = p2.add_run()
-            r2.text = desc
-            r2.font.name = FONT_MAIN
-            r2.font.size = Pt(12.5)
-            r2.font.color.rgb = C_MUTED
-            s4_specs.append(("fly", [c, badge, tb]))
+        rc3_c = add_card(s4, 8.81, 2.34, 3.87, 4.4, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_CYAN)
+        rc3_t = add_bullets_box(
+            s4, 9.02, 2.56, 3.45, 4.0,
+            "3. Security & Admin Suite",
+            [
+                ("Password Auth:", "Farmer password login + MySQL Sign Up (PBKDF2)."),
+                ("Single Admin Lock:", "Dedicated RBAC (raghav24@gmail.com only)."),
+                ("Farmer Dashboard:", "Per-user isolated predictions, activity & advisories."),
+                ("4 Admin Consoles:", "Overview, ML Metrics, API Condition & 22-Crop Editor."),
+            ],
+            heading_color=C_CYAN,
+            font_size=12.8,
+            space_after=8,
+        )
 
-        plan.append((4, 3853, reg_anim(s4, s4_specs)))
+        plan.append((4, 3853, reg_anim(s4, [
+            ("fade", [s4_anims[0][1]]),
+            ("fade", [r_top, r_tb]),
+            ("fly", [rc1_c, rc1_t]),
+            ("fly", [rc2_c, rc2_t]),
+            ("fly", [rc3_c, rc3_t]),
+        ])))
 
         # =====================================================================
-        # SLIDE 5 — MACHINE LEARNING MODEL PERFORMANCE
+        # SLIDE 5 — DESIGN (Architecture, Use Case Workflow & DB)
         # =====================================================================
         s5 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s5, slide_num=5)
         s5_anims = []
-        add_header(s5, "04 · Machine Learning", "Random Forest Engine & Feature Intelligence", s5_anims)
+        add_header(s5, "05 · Design", "System Architecture, Workflow & Database Schema", s5_anims)
 
-        chart_card = add_card(s5, 0.65, 1.65, 6.75, 5.05, border_color=C_BORDER, bg_color=C_CARD_DARK, accent_top=C_GREEN)
-        chart_pic = s5.shapes.add_picture(str(imp_png), Inches(0.82), Inches(2.04), width=Inches(6.42))
+        arch_nodes = [
+            ("1 · Browser UI", "Three.js + EN/TE/HI\n9 Pages & Auth Guard", C_GREEN),
+            ("2 · FastAPI Core", "Pydantic Validation\nBearer RBAC + Middleware", C_GOLD),
+            ("3 · ML & AI Layer", "cropRF.pkl + OOD\nOllama + Rule Fallback", C_CYAN),
+            ("4 · Data Store", "MySQL 8.0 (Local 7 Tbls)\nVercel SQLite Fallback", C_GREEN_SOFT),
+        ]
+        node_objs = []
+        for idx, (ntitle, nsub, ncol) in enumerate(arch_nodes):
+            lx = 0.65 + idx * 3.12
+            nc = add_card(s5, lx, 1.5, 2.66, 1.38, border_color=ncol, bg_color=C_CARD_DARK, accent_top=ncol)
+            ntb = s5.shapes.add_textbox(Inches(lx + 0.14), Inches(1.68), Inches(2.38), Inches(1.08))
+            ntf = ntb.text_frame
+            ntf.word_wrap = True
+            ntf.margin_left = ntf.margin_top = 0
+            nr1 = ntf.paragraphs[0].add_run()
+            nr1.text = ntitle
+            nr1.font.name = FONT_MAIN
+            nr1.font.size = Pt(14)
+            nr1.font.bold = True
+            nr1.font.color.rgb = ncol
+            np2 = ntf.add_paragraph()
+            np2.space_before = Pt(4)
+            nr2 = np2.add_run()
+            nr2.text = nsub
+            nr2.font.name = FONT_MAIN
+            nr2.font.size = Pt(11.5)
+            nr2.font.color.rgb = C_WHITE
+            node_objs.extend([nc, ntb])
 
-        t1_c, t1_t = add_kpi_tile(s5, 7.65, 1.65, 2.42, 1.48, "99.55%", "Test Accuracy", "80/20 Stratified Split", C_GREEN, C_BORDER)
-        t2_c, t2_t = add_kpi_tile(s5, 10.26, 1.65, 2.42, 1.48, "99.60%", "5-Fold CV", "GridSearchCV Tuned", C_GOLD, C_BORDER_GOLD)
+            if idx < 3:
+                arr = s5.shapes.add_textbox(Inches(lx + 2.68), Inches(1.92), Inches(0.42), Inches(0.45))
+                ar = arr.text_frame.paragraphs[0]
+                ar.alignment = PP_ALIGN.CENTER
+                ar_r = ar.add_run()
+                ar_r.text = "➔"
+                ar_r.font.size = Pt(18)
+                ar_r.font.bold = True
+                ar_r.font.color.rgb = C_GOLD
+                node_objs.append(arr)
 
-        ml_card = add_card(s5, 7.65, 3.35, 5.03, 3.35, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GOLD)
-        ml_tb = add_bullets_box(
-            s5, 7.9, 3.58, 4.55, 2.95,
-            "Model Architecture & Guardrails",
+        d1_c = add_card(s5, 0.65, 3.18, 5.86, 3.55, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GOLD)
+        d1_t = add_bullets_box(
+            s5, 0.88, 3.4, 5.4, 3.15,
+            "Use-Case Workflow",
             [
-                ("Dataset:", "2,200 agricultural samples across 22 balanced crops."),
-                ("Hyperparameters:", "100 decision trees · max_depth=10 · min_samples_split=5."),
-                ("Range Guard:", "Flags inputs outside trained min/max bounds clearly."),
-                ("Low-Confidence Guard:", "Warns below 60% certainty and surfaces Top-3 alternatives."),
+                ("1. Authenticate:", "Farmer/Admin logs in → 7-day Bearer session stored."),
+                ("2. Field Entry:", "Enter 7 parameters or click Load on any 22-crop row."),
+                ("3. OOD Safety Check:", "Validates min/max bounds + IsolationForest cluster distance."),
+                ("4. Plan & Sync:", "Best crop syncs to AI Crop Search → Ollama / fallback plan."),
             ],
             heading_color=C_GOLD_SOFT,
             font_size=13,
+            space_after=9,
         )
 
-        plan.append((5, 3849, reg_anim(s5, [
+        d2_c = add_card(s5, 6.82, 3.18, 5.86, 3.55, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_CYAN)
+        d2_t = add_bullets_box(
+            s5, 7.05, 3.4, 5.4, 3.15,
+            "Database Schema (7 Normalized Tables)",
+            [
+                ("users & sessions:", "Salted PBKDF2-SHA256 passwords + role & tokens."),
+                ("crops (22 rows):", "Editable guides, water/pest notes & 7 ideal NPK targets."),
+                ("predictions:", "User-scoped inputs, predicted crop, confidence & flags."),
+                ("ai_consultations / crop_statuses / teams:", "Chatbot Q&A & advisories."),
+            ],
+            heading_color=C_CYAN,
+            font_size=13,
+            space_after=9,
+        )
+
+        plan.append((5, 3853, reg_anim(s5, [
             ("fade", [s5_anims[0][1]]),
-            ("fade", [chart_card, chart_pic]),
-            ("fly", [t1_c, t1_t, t2_c, t2_t]),
-            ("fly", [ml_card, ml_tb]),
+            ("fade", node_objs),
+            ("fly", [d1_c, d1_t]),
+            ("fly", [d2_c, d2_t]),
         ])))
 
         # =====================================================================
-        # SLIDE 6 — TECH STACK (4 CLEAN QUADRANTS)
+        # SLIDE 6 — DEVELOPMENT (Coding | Workflow | Tools | Test Cases)
         # =====================================================================
         s6 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s6, slide_num=6)
         s6_anims = []
-        add_header(s6, "05 · Technology Stack", "Modern Full-Stack & Data Tooling", s6_anims)
+        add_header(s6, "06 · Development", "Coding Architecture, Tools Used & Test Cases", s6_anims)
 
-        quads = [
-            ("FRONTEND & 3D GRAPHICS", C_GREEN, [
-                ("HTML5 / CSS3:", "9 modular views & Windows desktop UI"),
-                ("Vanilla ES6 JS:", "Zero framework bloat · shared modules"),
-                ("Three.js r128:", "WebGL tree, rain & 22-crop diorama"),
-                ("Speech & i18n:", "Voice fill + EN / తెలుగు / हिन्दी UX"),
-            ]),
-            ("BACKEND & AI SERVICE", C_GOLD, [
-                ("FastAPI + Uvicorn:", "Async Python REST API on port 8000"),
-                ("Pydantic v2:", "Typed schemas for ML & Admin edits"),
-                ("Concierge Core:", "NPK dosages & live crop comparison"),
-                ("Cache Control:", "no-store real-time Admin sync"),
-            ]),
-            ("MACHINE LEARNING", C_CYAN, [
-                ("Scikit-Learn 1.9:", "RandomForest + GridSearchCV model"),
-                ("Pandas & NumPy:", "Ordered features & Top-3 sorting"),
-                ("Joblib Cache:", "cropRF.pkl + model_metadata.json"),
-                ("Live Sandbox:", "Admin /predict testing (non-DB)"),
-            ]),
-            ("DATABASE, SECURITY & QA", C_GREEN_SOFT, [
-                ("MySQL 8.0.46:", "7 InnoDB tables via PyMySQL + .env"),
-                ("Security:", "PBKDF2 hashes & Bearer tokens"),
-                ("pytest Suite:", "API, RBAC, isolation & schema tests"),
-                ("Chrome CDP:", "Live browser E2E · 0 console errors"),
-            ]),
-        ]
+        dev_l_c = add_card(s6, 0.65, 1.55, 6.05, 5.18, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GREEN)
+        dev_l_t = add_bullets_box(
+            s6, 0.88, 1.78, 5.6, 4.8,
+            "Codebase Modules & Engineering Workflow",
+            [
+                ("ml/train_model.py:", "Benchmarks 6 models (80/20 split), fits Random Forest + OOD detector."),
+                ("backend/ml_service.py:", "NumPy zero-pandas inference (<5 ms) + OOD threshold checks."),
+                ("backend/ollama_service.py:", "Prompts qwen3:4b cleanly; fast cloud fallback on Vercel."),
+                ("db/database.py + sqlite_fallback.py:", "Seamless local MySQL 8.0 & Vercel /tmp SQLite."),
+                ("frontend/*.html & js/:", "Modular views, no-store cache headers & shared EN/TE/HI UI."),
+            ],
+            heading_color=C_GREEN_SOFT,
+            font_size=13,
+            space_after=10,
+        )
 
-        s6_specs = [("fade", [s6_anims[0][1]])]
-        for idx, (qtitle, col, items) in enumerate(quads):
-            row, col_i = divmod(idx, 2)
-            left = 0.65 + col_i * 6.18
-            top = 1.62 + row * 2.65
-            c = add_card(s6, left, top, 5.86, 2.42, border_color=C_BORDER, bg_color=C_CARD, accent_top=col)
-            tb = add_bullets_box(s6, left + 0.24, top + 0.20, 5.38, 2.08, qtitle, items, heading_color=col, font_size=12.5)
-            s6_specs.append(("fly", [c, tb]))
+        dev_rt_c = add_card(s6, 6.95, 1.55, 5.73, 2.38, border_color=C_BORDER_GOLD, bg_color=C_CARD_DARK, accent_top=C_GOLD)
+        dev_rt_t = add_bullets_box(
+            s6, 7.18, 1.75, 5.28, 2.05,
+            "Tools & Platforms Used",
+            [
+                ("Core Tools:", "VS Code, Python 3.14, Git + GitHub CLI (gh), Node/Vercel CLI."),
+                ("Libraries:", "FastAPI, Scikit-learn 1.9.0, Joblib, PyMySQL, Three.js, Matplotlib."),
+                ("Runtime:", "MySQL 8.0.46, Ollama Local GPU (qwen3:4b), Vercel Python Lambda."),
+            ],
+            heading_color=C_GOLD_SOFT,
+            font_size=12.8,
+            space_after=7,
+        )
 
-        plan.append((6, 3855, reg_anim(s6, s6_specs)))
+        dev_rb_c = add_card(s6, 6.95, 4.15, 5.73, 2.58, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_CYAN)
+        dev_rb_t = add_bullets_box(
+            s6, 7.18, 4.35, 5.28, 2.25,
+            "Automated Test Cases & Verification",
+            [
+                ("Pytest Suite (13 / 13 PASSED):", "PBKDF2 auth, RBAC admin lock, user isolation, OOD & Ollama mocks."),
+                ("JS Syntax Check:", "node --check passed across 4 JS + 9 inline HTML scripts."),
+                ("Chrome CDP E2E & Vercel:", "Verified real typing, 22-crop load & live HTTPS /predict."),
+            ],
+            heading_color=C_CYAN,
+            font_size=12.8,
+            space_after=8,
+        )
+
+        plan.append((6, 3853, reg_anim(s6, [
+            ("fade", [s6_anims[0][1]]),
+            ("fly", [dev_l_c, dev_l_t]),
+            ("fly", [dev_rt_c, dev_rt_t]),
+            ("fly", [dev_rb_c, dev_rb_t]),
+        ])))
 
         # =====================================================================
-        # SLIDE 7 — MYSQL 8.0 SCHEMA & SECURITY ISOLATION
+        # SLIDE 7 — PROJECT OUTCOME (Summary | Challenges | Improvements)
         # =====================================================================
         s7 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s7, slide_num=7)
         s7_anims = []
-        add_header(s7, "06 · Database & Security", "MySQL 8.0 Persistence & Multi-User Isolation", s7_anims)
+        add_header(s7, "07 · Project Outcome", "Model Benchmarks, Challenges & Improvements", s7_anims)
 
-        db_card = add_card(s7, 0.65, 1.65, 7.35, 5.0, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_CYAN)
-        db_tb = add_bullets_box(
-            s7, 0.92, 1.88, 6.8, 4.6,
-            "7 NORMALIZED TABLES IN cropsense_db (InnoDB · utf8mb4)",
+        chart_c = add_card(s7, 0.65, 1.55, 5.95, 5.18, border_color=C_BORDER, bg_color=C_CARD_DARK, accent_top=C_GREEN)
+        chart_pic = s7.shapes.add_picture(str(bench_png), Inches(0.8), Inches(1.78), width=Inches(5.65))
+        chart_note = add_bullets_box(
+            s7, 0.88, 5.58, 5.5, 1.05,
+            "Stability & Anomaly Findings",
             [
-                ("users:", "Salted PBKDF2 accounts, roles (farmer/admin), region & preferred language."),
-                ("sessions:", "7-day persistent Bearer tokens linked via foreign key cascade."),
-                ("crops:", "Master agronomy guides & 7 ideal NPK/weather benchmarks for 22 crops."),
-                ("predictions:", "Field readings, predicted crop, confidence & Top-3 alternatives JSON."),
-                ("crop_statuses:", "Regional crop health advisories published by Admins."),
-                ("teams & ai_consultations:", "Agronomy field units and saved AI Concierge Q&A logs."),
+                ("±5% Noise:", "85.45% Top-1 stability · 97.18% Top-3 crop retention."),
+                ("OOD Flagging:", "IsolationForest + Z-distance (1.20) catches unsafe mixes."),
             ],
-            heading_color=C_CYAN,
-            font_size=13.2,
+            heading_color=C_GREEN_SOFT,
+            font_size=12,
+            space_after=4,
         )
 
-        sec_card = add_card(s7, 8.28, 1.65, 4.4, 5.0, border_color=C_BORDER_GOLD, bg_color=C_CARD_DARK, accent_top=C_GOLD)
-        sec_tb = add_bullets_box(
-            s7, 8.54, 1.88, 3.88, 4.6,
-            "SECURITY & PRIVACY",
+        o1_c = add_card(s7, 6.85, 1.55, 5.83, 2.45, border_color=C_BORDER_GOLD, bg_color=C_CARD, accent_top=C_GOLD)
+        o1_t = add_bullets_box(
+            s7, 7.08, 1.75, 5.38, 2.15,
+            "Challenges Solved During Build",
             [
-                ("Role Guardrails:", "require_admin() blocks Farmer edits with HTTP 403."),
-                ("Strict Data Isolation:", "_resolve_history_email() scopes API queries to caller."),
-                ("Email-Keyed Browser:", "User field states stay separated per login account."),
-                ("Safe Reseeding:", "INSERT IGNORE protects custom Admin edits on init."),
+                ("Browser Asset Cache:", "Fixed cached null input bounds using no-store & selection guards."),
+                ("Ollama Timeout & Cloud:", "Tuned qwen3:4b timeout/token limits & fast cloud fallback."),
+                ("Vercel Lambda Bundle:", "Replaced pandas with NumPy & fixed FastAPI rewrite routing."),
             ],
             heading_color=C_GOLD_SOFT,
-            font_size=13.5,
+            font_size=12.6,
+            space_after=6,
         )
 
-        plan.append((7, 2819, reg_anim(s7, [
+        o2_c = add_card(s7, 6.85, 4.22, 5.83, 2.51, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_CYAN)
+        o2_t = add_bullets_box(
+            s7, 7.08, 4.42, 5.38, 2.2,
+            "Improvement Opportunities",
+            [
+                ("Managed Cloud MySQL:", "Connect Aiven / Railway MySQL in Vercel for durable global storage."),
+                ("IoT & Weather Feeds:", "Stream live NPK sensor telemetry & regional IMD forecasts."),
+                ("Cloud LLM Option:", "Add API key support (Groq/Gemini) alongside local Ollama."),
+            ],
+            heading_color=C_CYAN,
+            font_size=12.6,
+            space_after=6,
+        )
+
+        plan.append((7, 3853, reg_anim(s7, [
             ("fade", [s7_anims[0][1]]),
-            ("fly", [db_card, db_tb]),
-            ("fly", [sec_card, sec_tb]),
+            ("fade", [chart_c, chart_pic, chart_note]),
+            ("fly", [o1_c, o1_t]),
+            ("fly", [o2_c, o2_t]),
         ])))
 
         # =====================================================================
-        # SLIDE 8 — AI CROP SEARCH, CONCIERGE & MULTILINGUAL UX
+        # SLIDE 8 — CONCLUSION (Solution Demo URLs | New Skills Learned)
         # =====================================================================
         s8 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s8, slide_num=8)
         s8_anims = []
-        add_header(s8, "07 · Farmer Intelligence", "AI Cultivation Blueprint, Concierge & Full Localization", s8_anims)
+        add_header(s8, "08 · Conclusion", "Live Deployment Links & Key Skills Learned", s8_anims)
 
-        f1_c = add_card(s8, 0.65, 1.65, 3.86, 4.95, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GREEN)
-        f1_t = add_bullets_box(
-            s8, 0.88, 1.9, 3.4, 4.5,
-            "Cultivation & What-If",
+        url_c = add_card(s8, 0.65, 1.58, 12.03, 2.02, border_color=C_BORDER_GOLD, bg_color=C_CARD_DARK, accent_top=C_GOLD)
+        url_t = add_bullets_box(
+            s8, 0.92, 1.78, 11.45, 1.72,
+            "Solution Demo & Source URLs",
             [
-                ("5 Growth Stages:", "Land prep, sowing, irrigation, IPM defense & harvest."),
-                ("Modern AgTech:", "Drone sprays, IoT moisture sensors & ROI metrics."),
-                ("Procurement Kit:", "Interactive checklist mapped to soil deficits."),
-                ("Rainfall Simulator:", "Live slider tests crop shifts across rain levels."),
+                ("Live Production Web App (Vercel):", "https://cropsense-theta.vercel.app"),
+                ("GitHub Source Repository:", "https://github.com/raghav240508/cropsense"),
+                ("Local Full-Stack + Ollama Mode:", "http://127.0.0.1:8000  (MySQL 8.0.46 + qwen3:4b GPU LLM)"),
+            ],
+            heading_color=C_GOLD,
+            font_size=14,
+            space_after=6,
+        )
+
+        sk1_c = add_card(s8, 0.65, 3.86, 5.86, 2.86, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GREEN)
+        sk1_t = add_bullets_box(
+            s8, 0.88, 4.08, 5.4, 2.45,
+            "AI & Data Science Skills Learned",
+            [
+                ("Model Selection:", "Benchmarking 6 classifiers with GridSearchCV & class-wise F1."),
+                ("Robustness & Safety:", "Perturbation stability testing & IsolationForest OOD flags."),
+                ("Local LLM Integration:", "Structured Ollama prompt engineering & deterministic fallbacks."),
             ],
             heading_color=C_GREEN_SOFT,
             font_size=13,
+            space_after=8,
         )
 
-        f2_c = add_card(s8, 4.73, 1.65, 3.86, 4.95, border_color=C_BORDER_GOLD, bg_color=C_CARD, accent_top=C_GOLD)
-        f2_t = add_bullets_box(
-            s8, 4.96, 1.9, 3.4, 4.5,
-            "AI Concierge (/api/ai-ask)",
+        sk2_c = add_card(s8, 6.82, 3.86, 5.86, 2.86, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_CYAN)
+        sk2_t = add_bullets_box(
+            s8, 7.05, 4.08, 5.4, 2.45,
+            "Full-Stack & Cloud Skills Learned",
             [
-                ("Zero External Failures:", "100% server-side engine with zero API key errors."),
-                ("Exact NPK Math:", "Computes kg/ha Urea, DAP & MOP from ideal gaps."),
-                ("pH Correction:", "Recommends Lime (<5.6) or Gypsum (>7.8) doses."),
-                ("ML + MySQL Grounded:", "Compares crops using live MySQL & cropRF.pkl."),
-            ],
-            heading_color=C_GOLD_SOFT,
-            font_size=13,
-        )
-
-        f3_c = add_card(s8, 8.81, 1.65, 3.87, 4.95, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_CYAN)
-        f3_t = add_bullets_box(
-            s8, 9.04, 1.9, 3.4, 4.5,
-            "One-Header Localization",
-            [
-                ("Single Switcher:", "Header dropdown controls English, తెలుగు & हिन्दी."),
-                ("Site-Wide Coverage:", "Translates all 9 pages, forms, cards & dashboards."),
-                ("DOM Observer:", "i18n.js translates dynamic tables & AI answers live."),
-                ("Native Crop Names:", "Maps all 22 crops cleanly across all 3 scripts."),
+                ("Backend Security:", "FastAPI REST design, PBKDF2 hashing, RBAC & MySQL 8.0 CRUD."),
+                ("Interactive UX:", "Three.js 3D farm scenes, live Chrome CDP debugging & i18n."),
+                ("Cloud DevOps:", "GitHub repo management, serverless SQLite & Vercel deployment."),
             ],
             heading_color=C_CYAN,
             font_size=13,
+            space_after=8,
         )
 
-        plan.append((8, 3849, reg_anim(s8, [
+        plan.append((8, 3853, reg_anim(s8, [
             ("fade", [s8_anims[0][1]]),
-            ("fly", [f1_c, f1_t]),
-            ("fly", [f2_c, f2_t]),
-            ("fly", [f3_c, f3_t]),
+            ("fly", [url_c, url_t]),
+            ("fly", [sk1_c, sk1_t]),
+            ("fly", [sk2_c, sk2_t]),
         ])))
 
         # =====================================================================
-        # SLIDE 9 — ADMIN SUITE & LIVE FARMER SYNC
+        # SLIDE 9 — THANK YOU!
         # =====================================================================
         s9 = prs.slides.add_slide(prs.slide_layouts[6])
         add_bg(s9, slide_num=9)
-        s9_anims = []
-        add_header(s9, "08 · Admin Operations", "Dedicated 4-Page Admin Suite & Live Sync", s9_anims)
 
-        adm_cards = [
-            ("/admin", "Overview Hub", "MySQL KPIs, advisory & team publisher, cross-user audit tables.", C_GOLD),
-            ("/admin-ml", "ML Model Console", "Hyperparameters, bounds, Gini weights & non-DB prediction sandbox.", C_GREEN),
-            ("/admin-api", "API & Condition", "Live MySQL latency, 7 table row counts & endpoint HTTP pinger.", C_CYAN),
-            ("/admin-crops", "22-Crop Editor", "Edit guides, tech category & 7 ideal targets with live preview.", C_GREEN_SOFT),
-        ]
+        ty_card = add_card(s9, 1.3, 1.45, 10.73, 4.65, border_color=C_BORDER_GOLD, bg_color=C_CARD, accent_top=C_GREEN)
+        ty_tb = s9.shapes.add_textbox(Inches(1.75), Inches(2.05), Inches(9.83), Inches(3.6))
+        ttf = ty_tb.text_frame
+        ttf.word_wrap = True
+        ttf.margin_left = ttf.margin_top = 0
 
-        s9_specs = [("fade", [s9_anims[0][1]])]
-        for idx, (route, name, desc, col) in enumerate(adm_cards):
-            left = 0.65 + idx * 3.07
-            c = add_card(s9, left, 1.65, 2.86, 2.75, border_color=C_BORDER, bg_color=C_CARD, accent_top=col)
-            tb = s9.shapes.add_textbox(Inches(left + 0.18), Inches(1.88), Inches(2.5), Inches(2.35))
-            tf = tb.text_frame
-            tf.word_wrap = True
-            tf.margin_left = tf.margin_top = 0
+        p1 = ttf.paragraphs[0]
+        p1.alignment = PP_ALIGN.CENTER
+        r1 = p1.add_run()
+        r1.text = "Thank You!"
+        r1.font.name = FONT_MAIN
+        r1.font.size = Pt(54)
+        r1.font.bold = True
+        r1.font.color.rgb = C_WHITE
 
-            pr = tf.paragraphs[0].add_run()
-            pr.text = route
-            pr.font.name = FONT_MONO
-            pr.font.size = Pt(11.5)
-            pr.font.bold = True
-            pr.font.color.rgb = col
+        p2 = ttf.add_paragraph()
+        p2.alignment = PP_ALIGN.CENTER
+        p2.space_before = Pt(14)
+        r2 = p2.add_run()
+        r2.text = "CropSense AI · Precision Crop Recommendation & Agronomy Platform"
+        r2.font.name = FONT_MAIN
+        r2.font.size = Pt(18)
+        r2.font.color.rgb = C_GOLD_SOFT
 
-            p2 = tf.add_paragraph()
-            p2.space_before = Pt(6)
-            r2 = p2.add_run()
-            r2.text = name
-            r2.font.name = FONT_MAIN
-            r2.font.size = Pt(16)
-            r2.font.bold = True
-            r2.font.color.rgb = C_WHITE
+        p3 = ttf.add_paragraph()
+        p3.alignment = PP_ALIGN.CENTER
+        p3.space_before = Pt(22)
+        r3 = p3.add_run()
+        r3.text = "▸ Live App: https://cropsense-theta.vercel.app\n▸ GitHub: https://github.com/raghav240508/cropsense"
+        r3.font.name = FONT_MONO
+        r3.font.size = Pt(12.5)
+        r3.font.bold = True
+        r3.font.color.rgb = C_GREEN_SOFT
 
-            p3 = tf.add_paragraph()
-            p3.space_before = Pt(6)
-            p3.line_spacing = 1.2
-            r3 = p3.add_run()
-            r3.text = desc
-            r3.font.name = FONT_MAIN
-            r3.font.size = Pt(12.5)
-            r3.font.color.rgb = C_MUTED
-            s9_specs.append(("fly", [c, tb]))
+        p4 = ttf.add_paragraph()
+        p4.alignment = PP_ALIGN.CENTER
+        p4.space_before = Pt(16)
+        r4 = p4.add_run()
+        r4.text = "Questions & Live Demonstration Welcome"
+        r4.font.name = FONT_MAIN
+        r4.font.size = Pt(14)
+        r4.font.color.rgb = C_MUTED
 
-        sync_banner = add_card(s9, 0.65, 4.72, 12.03, 1.92, border_color=C_BORDER_GOLD, bg_color=C_CARD_DARK, accent_top=C_GOLD)
-        sync_tb = add_bullets_box(
-            s9, 0.95, 4.92, 11.4, 1.55,
-            "ZERO-LAG ADMIN → MYSQL → FARMER PROPAGATION",
-            [
-                ("Instant Persistence:", "Admin edits via PUT /api/admin/crops/{crop} update MySQL 8.0 immediately."),
-                ("Live Hydration:", "Farmer pages pull fresh /api/crops with Cache-Control: no-store via syncLiveCrops() — immediately updating Cultivation Stages, Radar Targets, Soil Delta & Concierge guidance."),
-            ],
-            heading_color=C_GOLD,
-            font_size=13.5,
-        )
-        s9_specs.append(("fade", [sync_banner, sync_tb]))
-        plan.append((9, 3853, reg_anim(s9, s9_specs)))
-
-        # =====================================================================
-        # SLIDE 10 — VERIFICATION & CONCLUSION
-        # =====================================================================
-        s10 = prs.slides.add_slide(prs.slide_layouts[6])
-        add_bg(s10, slide_num=10)
-        s10_anims = []
-        add_header(s10, "09 · Verification & Closing", "Production Quality Verification & Impact", s10_anims)
-
-        v1_c, v1_t = add_kpi_tile(s10, 0.65, 1.72, 3.86, 1.75, "11 / 11 Passed", "Pytest API & RBAC Suite", "ML, MySQL isolation, EN/TE/HI AI ask & Admin edits", C_GREEN, C_BORDER)
-        v2_c, v2_t = add_kpi_tile(s10, 4.73, 1.72, 3.86, 1.75, "0 Errors", "JS & HTML Validation", "node --check passed across all 4 JS & 9 HTML files", C_GOLD, C_BORDER_GOLD)
-        v3_c, v3_t = add_kpi_tile(s10, 8.81, 1.72, 3.87, 1.75, "Live Verified", "Chrome CDP + MySQL 8.0", "Full multi-user, language & crop sync flow verified", C_CYAN, C_BORDER)
-
-        close_card = add_card(s10, 0.65, 3.82, 12.03, 2.75, border_color=C_BORDER, bg_color=C_CARD, accent_top=C_GREEN)
-        close_tb = s10.shapes.add_textbox(Inches(1.0), Inches(4.12), Inches(11.33), Inches(2.2))
-        ctf = close_tb.text_frame
-        ctf.word_wrap = True
-        ctf.margin_left = ctf.margin_top = 0
-
-        cp1 = ctf.paragraphs[0]
-        cp1.alignment = PP_ALIGN.CENTER
-        cr1 = cp1.add_run()
-        cr1.text = "Thank You · Questions & Live Demo"
-        cr1.font.name = FONT_MAIN
-        cr1.font.size = Pt(30)
-        cr1.font.bold = True
-        cr1.font.color.rgb = C_WHITE
-
-        cp2 = ctf.add_paragraph()
-        cp2.alignment = PP_ALIGN.CENTER
-        cp2.space_before = Pt(10)
-        cr2 = cp2.add_run()
-        cr2.text = "CropSense empowers farmers with explainable ML intelligence, exact soil prescriptions, and native-language simplicity — backed by MySQL 8.0 and a real-time Admin Suite."
-        cr2.font.name = FONT_MAIN
-        cr2.font.size = Pt(14.5)
-        cr2.font.color.rgb = C_MUTED
-
-        cp3 = ctf.add_paragraph()
-        cp3.alignment = PP_ALIGN.CENTER
-        cp3.space_before = Pt(14)
-        cr3 = cp3.add_run()
-        cr3.text = "LOCAL SERVER: http://127.0.0.1:8000   |   DATABASE: MySQL 8.0.46 (cropsense_db)"
-        cr3.font.name = FONT_MONO
-        cr3.font.size = Pt(11.5)
-        cr3.font.bold = True
-        cr3.font.color.rgb = C_GOLD_SOFT
-
-        plan.append((10, 3849, reg_anim(s10, [
-            ("fade", [s10_anims[0][1]]),
-            ("fly", [v1_c, v1_t]),
-            ("fly", [v2_c, v2_t]),
-            ("fly", [v3_c, v3_t]),
-            ("fade", [close_card, close_tb]),
+        plan.append((9, 3849, reg_anim(s9, [
+            ("fade", [ty_card, ty_tb]),
         ])))
 
         OUT_PPTX.parent.mkdir(parents=True, exist_ok=True)
@@ -908,30 +930,30 @@ def apply_powerpoint_animations_and_export(
     plan: list[tuple[int, int, list[tuple[str, list[int]]]]],
     preview_dir: pathlib.Path,
 ) -> None:
-    """Apply PowerPoint-native transitions & staggered timeline entrance animations, save, and export PNGs."""
+    """Apply PowerPoint transitions & staggered animations, save, and export slide PNGs."""
     preview_dir.mkdir(parents=True, exist_ok=True)
+    for old_png in preview_dir.glob("*.png"):
+        old_png.unlink()
+
     app = win32com.client.Dispatch("PowerPoint.Application")
     pres = app.Presentations.Open(str(pptx_path), WithWindow=False)
     try:
         for slide_idx, trans_effect, groups in plan:
             sl = pres.Slides(slide_idx)
             sl.SlideShowTransition.EntryEffect = trans_effect
-            sl.SlideShowTransition.Duration = 0.55
+            sl.SlideShowTransition.Duration = 0.5
 
             for group_i, (anim_kind, shape_indices) in enumerate(groups):
-                # msoAnimEffectFade = 10, msoAnimEffectFly = 2
                 eff_id = 10 if anim_kind == "fade" else 2
                 for item_i, shape_idx in enumerate(shape_indices):
-                    # First shape in first group starts WithPrevious (2); first shape of subsequent groups waits AfterPrevious (3);
-                    # all sibling shapes within the same card group animate WithPrevious (2) together!
                     trigger = 3 if (item_i == 0 and group_i > 0) else 2
                     eff = sl.TimeLine.MainSequence.AddEffect(sl.Shapes(shape_idx), eff_id, 0, trigger)
                     if eff_id == 2:
                         try:
-                            eff.EffectParameters.Direction = 1  # From Bottom
+                            eff.EffectParameters.Direction = 1
                         except Exception:
                             pass
-                    eff.Timing.Duration = 0.36
+                    eff.Timing.Duration = 0.35
                     eff.Timing.TriggerDelayTime = 0.04 if item_i == 0 else 0.0
 
         pres.Save()
