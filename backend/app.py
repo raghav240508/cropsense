@@ -338,13 +338,6 @@ def serve_admin_crops():
     return _serve_frontend_page("admin-crops.html")
 
 
-@app.get("/api-health")
-@app.get("/api-health.html")
-def serve_api_health():
-    """Serve the public live API Health & System Monitor page."""
-    return _serve_frontend_page("api-health.html")
-
-
 @app.get("/health")
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:

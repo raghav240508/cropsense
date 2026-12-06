@@ -2,9 +2,9 @@
   'use strict';
 
   const HEADER_TR = {
-    en: { home: 'Home', crop: 'Crop Recommendation', ai: 'AI Crop Search', health: 'API Health', login: 'Login', dashboard: 'Dashboard' },
-    te: { home: 'హోమ్', crop: 'పంట సిఫార్సు', ai: 'AI పంట శోధన', health: 'API స్థితి', login: 'లాగిన్', dashboard: 'డ్యాష్‌బోర్డ్' },
-    hi: { home: 'होम', crop: 'फ़सल सिफ़ारिश', ai: 'AI फ़सल खोज', health: 'API स्वास्थ्य', login: 'लॉगिन', dashboard: 'डैशबोर्ड' }
+    en: { home: 'Home', crop: 'Crop Recommendation', ai: 'AI Crop Search', login: 'Login', dashboard: 'Dashboard' },
+    te: { home: 'హోమ్', crop: 'పంట సిఫార్సు', ai: 'AI పంట శోధన', login: 'లాగిన్', dashboard: 'డ్యాష్‌బోర్డ్' },
+    hi: { home: 'होम', crop: 'फ़सल सिफ़ारिश', ai: 'AI फ़सल खोज', login: 'लॉगिन', dashboard: 'डैशबोर्ड' }
   };
 
   const DEFAULT_FIELDS = {
@@ -210,7 +210,6 @@
   function detectActivePage() {
     const p = (window.location.pathname || '/').toLowerCase();
     if (p.includes('admin')) return 'admin';
-    if (p.includes('api-health')) return 'health';
     if (p.includes('crop-recommendation')) return 'crop';
     if (p.includes('ai-crop-search')) return 'ai';
     if (p.includes('dashboard')) return 'dashboard';
@@ -252,7 +251,6 @@
           <li><a href="/" class="nav-link-btn${active === 'home' ? ' active' : ''}" id="navHomeBtn">Home</a></li>
           <li><a href="${cropHref}" data-target="/crop-recommendation" class="nav-link-btn${active === 'crop' ? ' active' : ''}" id="navCropRecBtn">Crop Recommendation</a></li>
           <li><a href="${aiHref}" data-target="/ai-crop-search" class="nav-link-btn${active === 'ai' ? ' active' : ''}" id="navAiAgentBtn">AI Crop Search</a></li>
-          <li><a href="/api-health" class="nav-link-btn${active === 'health' ? ' active' : ''}" id="navHealthBtn">API Health</a></li>
           <li><a href="${lHref}" class="nav-link-btn${isAccountTab ? ' active' : ''}" id="navLoginBtn"><span class="hud-auth-dot" id="navLoginDot"></span><span id="navLoginText">Login</span></a></li>
         </ul>
       </nav>
@@ -273,7 +271,6 @@
       <a href="/" class="nav-link-btn${active === 'home' ? ' active' : ''}" id="mobileHomeBtn">Home</a>
       <a href="${cropHref}" data-target="/crop-recommendation" class="nav-link-btn${active === 'crop' ? ' active' : ''}" id="mobileCropRecBtn">Crop Recommendation</a>
       <a href="${aiHref}" data-target="/ai-crop-search" class="nav-link-btn${active === 'ai' ? ' active' : ''}" id="mobileAiAgentBtn">AI Crop Search</a>
-      <a href="/api-health" class="nav-link-btn${active === 'health' ? ' active' : ''}" id="mobileHealthBtn">API Health</a>
       <a href="${lHref}" class="nav-link-btn${isAccountTab ? ' active' : ''}" id="mobileLoginBtn"><span class="hud-auth-dot" id="mobileLoginDot"></span><span id="mobileLoginText">Login</span></a>
       <div class="hud-mobile-lang-row">
         <select id="mobileLangSelect" class="hud-lang-select" style="width:100%" aria-label="Select Website Language" data-no-i18n="1">
@@ -380,8 +377,6 @@
     set('mobileCropRecBtn', tr.crop);
     set('navAiAgentBtn', tr.ai);
     set('mobileAiAgentBtn', tr.ai);
-    set('navHealthBtn', tr.health);
-    set('mobileHealthBtn', tr.health);
     const accountLabel = authed ? tr.dashboard : tr.login;
     set('navLoginText', accountLabel);
     set('mobileLoginText', accountLabel);

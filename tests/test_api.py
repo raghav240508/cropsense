@@ -326,8 +326,6 @@ def test_multipage_frontend_routes_and_assets() -> None:
         ("/admin-ml", "ML Model Details"),
         ("/admin-api", "Working Condition"),
         ("/admin-crops", "22-Crop Editor"),
-        ("/api-health", "API Health"),
-        ("/api-health.html", "CropSense"),
     ]
     for route, needle in pages:
         resp = client.get(route)
