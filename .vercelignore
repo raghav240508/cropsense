@@ -14,5 +14,6 @@ ml/RAndom_forest_crop.ipynb
 ml/train_model.py
 setup_mysql.bat
 start_server.bat
+start_online_ollama.bat
 README.md
 requirements-dev.txt
