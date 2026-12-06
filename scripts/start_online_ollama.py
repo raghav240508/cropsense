@@ -141,8 +141,24 @@ def main() -> int:
     if args.url_file:
         Path(args.url_file).write_text(tunnel_url, encoding="utf-8")
 
-    # Wait briefly for DNS edge propagation before verifying & deploying Vercel
-    for attempt in range(15):
+    # Wait on Cloudflare DoH BEFORE using OS DNS so Windows never negative-caches NXDOMAIN
+    host_only = tunnel_url.replace("https://", "").split("/", 1)[0]
+    for _ in range(20):
+        try:
+            doh_req = urllib.request.Request(
+                f"https://1.1.1.1/dns-query?name={host_only}&type=A",
+                headers={"Accept": "application/dns-json"},
+            )
+            with urllib.request.urlopen(doh_req, timeout=3) as dr:
+                doh_data = json.loads(dr.read().decode("utf-8"))
+                if doh_data.get("Answer"):
+                    break
+        except Exception:
+            pass
+        time.sleep(1.0)
+    time.sleep(2.0)
+
+    for _ in range(10):
         try:
             req = urllib.request.Request(f"{tunnel_url}/api/tags", headers={"User-Agent": "CropSense/2.0"})
             with urllib.request.urlopen(req, timeout=4) as r:
