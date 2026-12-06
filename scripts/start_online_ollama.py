@@ -86,7 +86,7 @@ def run_vercel_env(name: str, value: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default="qwen3:4b")
+    parser.add_argument("--model", default="qwen3.5:4b")
     parser.add_argument("--no-deploy", action="store_true")
     parser.add_argument("--url-file", default="")
     args = parser.parse_args()

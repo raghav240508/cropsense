@@ -130,7 +130,8 @@ def choose_candidate_models(
                     ordered.append(m["name"])
 
     if is_remote:
-        for fast_name in _CLOUD_FAST_MODELS:
+        fast_remote = ("qwen3.5:4b", "qwen3.5", *_CLOUD_FAST_MODELS)
+        for fast_name in fast_remote:
             for m in chat_models:
                 if m["name"] == fast_name or m["name"].split(":")[0] == fast_name:
                     if m["name"] not in ordered:
@@ -140,7 +141,14 @@ def choose_candidate_models(
                 ordered.append(m["name"])
         return ordered
 
-    chat_models.sort(key=lambda m: (int(m.get("size_bytes") or 0) or 10**12, m["name"]))
+    # Prefer fast non-thinking local models (e.g. qwen3.5:4b) first, then ascending GPU size
+    chat_models.sort(
+        key=lambda m: (
+            0 if m["name"].startswith("qwen3.5") else 1,
+            int(m.get("size_bytes") or 0) or 10**12,
+            m["name"],
+        )
+    )
     # Skip heavy >5.5 GB models (e.g. 8+ GB weights that trigger CUDA OOM on 4-6 GB GPUs) when smaller models exist
     fast_limit = int(5.5 * (1024**3))
     small_models = [m for m in chat_models if int(m.get("size_bytes") or 0) <= fast_limit]
@@ -294,7 +302,9 @@ def _resolve_chat_targets() -> tuple[str, list[str], float, str, str | None]:
     candidates = choose_candidate_models(installed, preferred=configured, is_remote=is_remote)
     if not candidates:
         return url, [], timeout_s, api_key, "No chat models available in Ollama."
-    if os.getenv("VERCEL") or is_remote:
+    if os.getenv("VERCEL"):
+        candidates = candidates[:1]
+    elif is_remote:
         candidates = candidates[:2]
     return url, candidates, timeout_s, api_key, None
 
@@ -378,7 +388,7 @@ def generate_agronomy_reply(
     last_err = None
 
     for model_name in candidates:
-        token_cap = 2000 if lang == "te" else 1400
+        token_cap = 1300 if lang == "te" else 900
         try:
             data = _post_chat(
                 url=url,
@@ -401,6 +411,7 @@ def generate_agronomy_reply(
 
 
 _TECH_ICONS = ["💧", "🚁", "📡", "🌾"]
+_PLACEHOLDER_PREFIXES = ("stage name", "tool name", "kit item", "stage title", "format only")
 
 
 def _parse_pipe_lines(raw_content: str) -> list[list[str]]:
@@ -412,7 +423,7 @@ def _parse_pipe_lines(raw_content: str) -> list[list[str]]:
             continue
         parts = [re.sub(r"\*\*(.+?)\*\*", r"\1", p).strip() for p in line.split("|")]
         parts = [p for p in parts if p]
-        if len(parts) >= 2:
+        if len(parts) >= 2 and parts[0].lower() not in _PLACEHOLDER_PREFIXES:
             rows.append(parts)
     return rows
 
@@ -472,7 +483,7 @@ def generate_crop_workspace_section(
     eff_timeout = min(timeout_s, 22.0) if os.getenv("VERCEL") else max(timeout_s, 60.0)
     last_err = None
     for model_name in candidates:
-        token_cap = 2600 if lang == "te" else 2200
+        token_cap = 1400 if lang == "te" else 950
         try:
             data = _post_chat(
                 url=url,
