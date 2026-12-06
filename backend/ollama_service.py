@@ -237,14 +237,35 @@ def format_llm_markdown_to_html(text: str) -> str:
     return "<br>".join(lines)
 
 
-def _build_system_prompt(
+def _soil_status_line(
+    nutrient: str, farmer_val: float, ideal_val: float, fert_name: str, factor: float
+) -> str:
+    diff = farmer_val - ideal_val
+    dose = max(0, round((ideal_val - farmer_val) * factor))
+    if diff < -2.0 and dose > 0:
+        return (
+            f"{nutrient}: Farmer={round(farmer_val)} vs Target={round(ideal_val)} -> "
+            f"LOW / DEFICIT (apply ~{dose} kg/ha {fert_name})"
+        )
+    if diff > 2.0:
+        return (
+            f"{nutrient}: Farmer={round(farmer_val)} vs Target={round(ideal_val)} -> "
+            f"HIGH / SUFFICIENT (+{round(diff)} above target; 0 kg/ha {fert_name} needed)"
+        )
+    return (
+        f"{nutrient}: Farmer={round(farmer_val)} vs Target={round(ideal_val)} -> "
+        f"BALANCED (0 kg/ha {fert_name} needed)"
+    )
+
+
+def _grounding_facts(
     *,
     crop_key: str,
     crop_data: dict[str, Any],
     fields: dict[str, float],
-    lang: str,
-    ml_result: dict[str, Any] | None,
-) -> str:
+    ml_result: dict[str, Any] | None = None,
+) -> tuple[str, dict[str, Any]]:
+    """Build verified, unambiguous soil/crop facts shared by Q&A and Workspace generators."""
     n_val = float(fields.get("N", 90))
     p_val = float(fields.get("P", 42))
     k_val = float(fields.get("K", 43))
@@ -256,12 +277,20 @@ def _build_system_prompt(
     id_n = float(crop_data.get("ideal_n", 60))
     id_p = float(crop_data.get("ideal_p", 45))
     id_k = float(crop_data.get("ideal_k", 40))
+    id_temp = float(crop_data.get("ideal_temperature", 25.0))
     id_ph = float(crop_data.get("ideal_ph", 6.5))
     id_rain = float(crop_data.get("ideal_rainfall", 110))
 
     urea_kg = max(0, round((id_n - n_val) * 2.17))
     dap_kg = max(0, round((id_p - p_val) * 2.17))
     mop_kg = max(0, round((id_k - k_val) * 1.67))
+
+    if ph_val < 5.6:
+        ph_status = f"ACIDIC (below optimal 5.6-7.5; apply ~1.5 t/ha agricultural lime)"
+    elif ph_val > 7.8:
+        ph_status = f"ALKALINE (above optimal; apply agricultural gypsum + compost)"
+    else:
+        ph_status = f"OPTIMAL (no lime or gypsum needed)"
 
     top_ml = ""
     if ml_result and ml_result.get("top_3"):
@@ -270,18 +299,45 @@ def _build_system_prompt(
             for t in ml_result["top_3"][:3]
         )
 
+    lines = [
+        f"Crop: {crop_key} | Season: {crop_data.get('season', '')} | Cycle: {crop_data.get('duration', '')}",
+        f"Seed / Planting Material: {crop_data.get('seed_rate', '')} | Spacing: {crop_data.get('spacing', '')}",
+        f"Irrigation Method: {crop_data.get('irrigation_method', '')}",
+        f"Pest & Disease Control (IPM): {crop_data.get('pest_management', '')}",
+        f"Harvest Indicator: {crop_data.get('harvest_cue', '')}",
+        _soil_status_line("Nitrogen (N)", n_val, id_n, "Urea", 2.17),
+        _soil_status_line("Phosphorus (P)", p_val, id_p, "DAP", 2.17),
+        _soil_status_line("Potassium (K)", k_val, id_k, "MOP", 1.67),
+        f"Soil pH: Farmer={ph_val:.1f} vs Target={id_ph:.1f} -> {ph_status}",
+        f"Climate: Temp={temp_val:.1f}C (Target {id_temp:.1f}C) | Humidity={round(hum_val)}% | Rain={round(rain_val)}mm (Target {round(id_rain)}mm)",
+    ]
+    if top_ml:
+        lines.append(f"Random Forest Top-3 Crops for this soil: {top_ml}")
+
+    summary = {"urea_kg": urea_kg, "dap_kg": dap_kg, "mop_kg": mop_kg, "ph_status": ph_status}
+    return "\n".join(lines), summary
+
+
+def _build_system_prompt(
+    *,
+    crop_key: str,
+    crop_data: dict[str, Any],
+    fields: dict[str, float],
+    lang: str,
+    ml_result: dict[str, Any] | None,
+) -> str:
+    facts, _ = _grounding_facts(
+        crop_key=crop_key, crop_data=crop_data, fields=fields, ml_result=ml_result
+    )
     lang_name = _LANG_NAMES.get(lang, "English")
     return (
-        f"You are CropSense AI Agronomy Concierge. Internal reasoning (if any) must be ultra-brief English (<=20 words). "
-        f"Write ONLY the practical farmer answer strictly in {lang_name} using 3 to 5 concise bullet points (no preamble).\n"
-        f"ACTIVE CROP: {crop_key} | Season: {crop_data.get('season', '')} | Cycle: {crop_data.get('duration', '')}\n"
-        f"LIVE MYSQL GUIDE: Seed rate={crop_data.get('seed_rate', '')}; Spacing={crop_data.get('spacing', '')}; "
-        f"Irrigation={crop_data.get('irrigation_method', '')}; IPM={crop_data.get('pest_management', '')}; Harvest={crop_data.get('harvest_cue', '')}.\n"
-        f"FARMER FIELD READINGS: N={round(n_val)}, P={round(p_val)}, K={round(k_val)}, pH={ph_val:.1f}, "
-        f"Temp={temp_val:.1f}C, Humidity={round(hum_val)}%, Rainfall={round(rain_val)}mm.\n"
-        f"CROP IDEAL TARGETS: N={round(id_n)}, P={round(id_p)}, K={round(id_k)}, pH={id_ph:.1f}, Rainfall={round(id_rain)}mm.\n"
-        f"COMPUTED DEFICIT FERTILIZER ESTIMATE: Urea ~{urea_kg} kg/ha, DAP ~{dap_kg} kg/ha, MOP ~{mop_kg} kg/ha.\n"
-        + (f"RANDOM FOREST TOP-3 PREDICTIONS FOR THIS FIELD: {top_ml}." if top_ml else "")
+        f"You are CropSense AI Agronomy Concierge. Write strictly in {lang_name} using 4 to 5 concise, accurate bullet points (no preamble).\n"
+        f"STRICT ACCURACY RULES:\n"
+        f"- Use ONLY the exact numbers, nutrient status labels, crop practices, and kg/ha fertilizer doses in VERIFIED FACTS below.\n"
+        f"- NEVER reverse HIGH/SUFFICIENT vs LOW/DEFICIT (e.g., if a nutrient is marked HIGH / SUFFICIENT with 0 kg/ha, state clearly it is already sufficient and do NOT claim it is lacking).\n"
+        f"- NEVER invent fertilizer amounts or merge irrigation/spacing with pest control.\n"
+        f"- Answer the farmer's exact question first, citing exact field vs target values where helpful.\n"
+        f"VERIFIED FACTS:\n{facts}"
     )
 
 
@@ -395,7 +451,7 @@ def generate_agronomy_reply(
                 model_name=model_name,
                 sys_prompt=sys_prompt,
                 user_prompt=user_prompt,
-                options={"temperature": 0.35, "num_ctx": 2048, "num_predict": token_cap},
+                options={"temperature": 0.15, "num_ctx": 2048, "num_predict": token_cap},
                 timeout_s=timeout_s,
                 api_key=api_key,
             )
@@ -411,7 +467,17 @@ def generate_agronomy_reply(
 
 
 _TECH_ICONS = ["💧", "🚁", "📡", "🌾"]
-_PLACEHOLDER_PREFIXES = ("stage name", "tool name", "kit item", "stage title", "format only")
+_PLACEHOLDER_PREFIXES = (
+    "stage name",
+    "tool name",
+    "kit item",
+    "kit item name",
+    "input item",
+    "stage title",
+    "format only",
+    "the input item format",
+    "we are to write",
+)
 _SEPARATOR_CELL_RE = re.compile(r"^[-:=_.\s]+$")
 
 
@@ -424,9 +490,14 @@ def _parse_pipe_lines(raw_content: str) -> list[list[str]]:
             continue
         parts = [re.sub(r"\*\*(.+?)\*\*", r"\1", p).strip() for p in line.split("|")]
         parts = [p for p in parts if p]
+        if len(parts) == 1 and ":" in parts[0]:
+            k, v = parts[0].split(":", 1)
+            if k.strip() and v.strip():
+                parts = [k.strip(), v.strip()]
         if (
             len(parts) >= 2
             and parts[0].lower() not in _PLACEHOLDER_PREFIXES
+            and not any(parts[0].lower().startswith(pfx) for pfx in _PLACEHOLDER_PREFIXES)
             and not all(_SEPARATOR_CELL_RE.match(p) for p in parts)
         ):
             rows.append(parts)
@@ -451,39 +522,32 @@ def generate_crop_workspace_section(
     if target_err:
         return None, None, target_err
 
-    n_val = float(fields.get("N", 90))
-    p_val = float(fields.get("P", 42))
-    k_val = float(fields.get("K", 43))
-    ph_val = float(fields.get("ph", 6.5))
-    temp_val = float(fields.get("temperature", 25.0))
-    hum_val = float(fields.get("humidity", 70.0))
-    rain_val = float(fields.get("rainfall", 120.0))
-    lang_name = _LANG_NAMES.get(lang, "English")
-
-    context = (
-        f"Crop: {crop_key} ({crop_data.get('season', '')}). "
-        f"Field: N={round(n_val)}, P={round(p_val)}, K={round(k_val)}, pH={ph_val:.1f}, "
-        f"Temp={temp_val:.1f}C, Hum={round(hum_val)}%, Rain={round(rain_val)}mm."
+    facts, summary = _grounding_facts(
+        crop_key=crop_key, crop_data=crop_data, fields=fields, ml_result=ml_result
     )
+    lang_name = _LANG_NAMES.get(lang, "English")
 
     if sec == "plan":
         sys_prompt = (
-            f"Write strictly in {lang_name} using ONLY 4 lines formatted as: Stage Name | Title | Practical action.\n"
-            f"No bullets or intro. Internal reasoning <=10 words."
+            f"Write strictly in {lang_name} using ONLY 4 lines formatted with `|` separators (NO markdown table headers, NO `---`, NO intro):\n"
+            f"Stage Name | Short Title | Specific action using ONLY the exact numbers/practices in VERIFIED FACTS\n"
+            f"Cover: 1) Land prep & Soil pH, 2) Exact Seed Rate & Spacing, 3) Exact Irrigation & computed Urea/DAP/MOP kg/ha, 4) Exact IPM & Harvest Cue."
         )
-        user_prompt = f"{context} Give 4 cultivation stages."
+        user_prompt = f"VERIFIED FACTS:\n{facts}\n\nGenerate the 4 grounded cultivation stages for {crop_key}."
     elif sec == "tech":
         sys_prompt = (
-            f"Write strictly in {lang_name} listing 4 modern farm tools/tech. Format ONLY 4 lines as:\n"
-            f"Tool Name | Practical benefit for this soil and rain\nNo numbers, emojis, or intro."
+            f"Write strictly in {lang_name} using ONLY 4 lines formatted with `|` separators (NO intro, NO `---`):\n"
+            f"Tool Name | ROI or Benefit Tag | Practical field benefit tailored to {crop_key} irrigation ({crop_data.get('irrigation_method', '')}) and IPM ({crop_data.get('pest_management', '')})"
         )
-        user_prompt = f"{context} Give 4 modern agriculture technologies."
+        user_prompt = f"VERIFIED FACTS:\n{facts}\n\nGenerate 4 modern agriculture technologies for {crop_key}."
     else:
         sys_prompt = (
-            f"Write strictly in {lang_name} using ONLY 4 lines formatted as: Kit Item | Exact dosage/action.\n"
-            f"No intro. Internal reasoning <=10 words."
+            f"Write strictly in {lang_name} using ONLY 4 lines separated cleanly by ` | ` (NO leading/trailing pipes, NO intro, NO `---`):\n"
+            f"Input Item Name | Exact quantity/spec copied from VERIFIED FACTS (DO NOT invent fertilizer doses)\n"
+            f"Cover: 1) Seed & Spacing, 2) Urea (~{summary['urea_kg']} kg/ha), "
+            f"3) DAP (~{summary['dap_kg']} kg/ha) & MOP (~{summary['mop_kg']} kg/ha), 4) Soil pH & IPM Pack."
         )
-        user_prompt = f"{context} Give 4 precision input kit items."
+        user_prompt = f"VERIFIED FACTS:\n{facts}\n\nGenerate the 4 grounded input kit items for {crop_key}."
 
     eff_timeout = min(timeout_s, 22.0) if os.getenv("VERCEL") else max(timeout_s, 60.0)
     last_err = None
@@ -495,7 +559,7 @@ def generate_crop_workspace_section(
                 model_name=model_name,
                 sys_prompt=sys_prompt,
                 user_prompt=user_prompt,
-                options={"temperature": 0.25, "num_ctx": 2048, "num_predict": token_cap},
+                options={"temperature": 0.15, "num_ctx": 2048, "num_predict": token_cap},
                 timeout_s=eff_timeout,
                 api_key=api_key,
             )

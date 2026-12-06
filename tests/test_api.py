@@ -712,6 +712,48 @@ def test_ollama_cloud_api_key_and_bearer_auth(monkeypatch) -> None:
     )
     assert parsed == [["Stage 01", "Land Prep", "Plough and add FYM"], ["Stage 02", "Sowing", "Use SRI 20x15 cm"]]
 
+    colon_pipe = osvc._parse_pipe_lines(
+        "| Seed & Spacing: 25-30 kg/ha at 20 x 15 cm |\n"
+        "| Nitrogen: 0 kg/ha Urea (sufficient) |"
+    )
+    assert colon_pipe == [
+        ["Seed & Spacing", "25-30 kg/ha at 20 x 15 cm"],
+        ["Nitrogen", "0 kg/ha Urea (sufficient)"],
+    ]
+
+
+def test_grounding_facts_never_inverts_npk_or_omits_deficits() -> None:
+    """Verify exact N/P/K high/low comparisons and kg/ha fertilizer estimates are explicitly grounded."""
+    import backend.ollama_service as osvc
+
+    apple_data = {
+        "season": "Temperate Perennial",
+        "duration": "140-170 days post-bloom",
+        "seed_rate": "High-density M9 clonal rootstock (2,200/ha)",
+        "spacing": "3.0 x 1.5 m",
+        "irrigation_method": "Micro-drip + anti-hail net trellis",
+        "pest_management": "Scab & codling moth - pheromone dispensers + forecast spraying",
+        "harvest_cue": "Crisp starch-iodine score & vibrant skin blush",
+        "ideal_n": 20.8,
+        "ideal_p": 134.22,
+        "ideal_k": 199.89,
+        "ideal_temperature": 22.63,
+        "ideal_ph": 5.93,
+        "ideal_rainfall": 112.65,
+    }
+    facts, summary = osvc._grounding_facts(
+        crop_key="apple",
+        crop_data=apple_data,
+        fields={"N": 80, "P": 48, "K": 40, "ph": 6.4, "temperature": 23.7, "humidity": 82, "rainfall": 236},
+    )
+    assert summary["urea_kg"] == 0
+    assert summary["dap_kg"] == 187
+    assert summary["mop_kg"] == 267
+    assert "HIGH / SUFFICIENT (+59 above target; 0 kg/ha Urea needed)" in facts
+    assert "LOW / DEFICIT (apply ~187 kg/ha DAP)" in facts
+    assert "LOW / DEFICIT (apply ~267 kg/ha MOP)" in facts
+    assert "IPM): Scab & codling moth" in facts
+
 
 def test_admin_users_list_and_create(monkeypatch, tmp_path) -> None:
     """Admin can list all registered users and create new farmer accounts into DB."""

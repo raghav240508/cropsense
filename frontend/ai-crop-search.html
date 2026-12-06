@@ -424,7 +424,7 @@
     stagesEl.innerHTML = waitHtml(loadingMessages.plan);
     techEl.innerHTML = waitHtml(loadingMessages.tech);
     kitEl.innerHTML = waitHtml(loadingMessages.kit);
-    if (traceEl) traceEl.textContent = `✦ Querying local Ollama model for ${cropTitle}…`;
+    if (traceEl) traceEl.textContent = `✦ Querying Ollama AI for ${cropTitle}…`;
 
     for (const sec of order) {
       if (seq !== workspaceSeq) return;
