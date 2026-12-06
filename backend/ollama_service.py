@@ -412,6 +412,7 @@ def generate_agronomy_reply(
 
 _TECH_ICONS = ["💧", "🚁", "📡", "🌾"]
 _PLACEHOLDER_PREFIXES = ("stage name", "tool name", "kit item", "stage title", "format only")
+_SEPARATOR_CELL_RE = re.compile(r"^[-:=_.\s]+$")
 
 
 def _parse_pipe_lines(raw_content: str) -> list[list[str]]:
@@ -423,7 +424,11 @@ def _parse_pipe_lines(raw_content: str) -> list[list[str]]:
             continue
         parts = [re.sub(r"\*\*(.+?)\*\*", r"\1", p).strip() for p in line.split("|")]
         parts = [p for p in parts if p]
-        if len(parts) >= 2 and parts[0].lower() not in _PLACEHOLDER_PREFIXES:
+        if (
+            len(parts) >= 2
+            and parts[0].lower() not in _PLACEHOLDER_PREFIXES
+            and not all(_SEPARATOR_CELL_RE.match(p) for p in parts)
+        ):
             rows.append(parts)
     return rows
 

@@ -703,6 +703,15 @@ def test_ollama_cloud_api_key_and_bearer_auth(monkeypatch) -> None:
     assert ans and "AWD" in ans
     assert all(url.startswith("https://ollama.com/") and hdr == "Bearer test-secret-ollama-key" for url, hdr in seen_requests)
 
+    # Markdown table separator rows and schema headers should be filtered cleanly
+    parsed = osvc._parse_pipe_lines(
+        "| Stage Name | Title | Practical action |\n"
+        "| --- | --- | --- |\n"
+        "| Stage 01 | Land Prep | Plough and add FYM |\n"
+        "| Stage 02 | Sowing | Use SRI 20x15 cm |"
+    )
+    assert parsed == [["Stage 01", "Land Prep", "Plough and add FYM"], ["Stage 02", "Sowing", "Use SRI 20x15 cm"]]
+
 
 def test_admin_users_list_and_create(monkeypatch, tmp_path) -> None:
     """Admin can list all registered users and create new farmer accounts into DB."""
