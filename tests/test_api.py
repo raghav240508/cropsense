@@ -721,6 +721,15 @@ def test_ollama_cloud_api_key_and_bearer_auth(monkeypatch) -> None:
         ["Nitrogen", "0 kg/ha Urea (sufficient)"],
     ]
 
+    single_line_kit = osvc._parse_pipe_lines(
+        "Seed & Spacing: 25-30 kg/ha | Urea: 0 kg/ha | DAP & MOP: ~12 kg/ha DAP"
+    )
+    assert single_line_kit == [
+        ["Seed & Spacing", "25-30 kg/ha"],
+        ["Urea", "0 kg/ha"],
+        ["DAP & MOP", "~12 kg/ha DAP"],
+    ]
+
 
 def test_grounding_facts_never_inverts_npk_or_omits_deficits() -> None:
     """Verify exact N/P/K high/low comparisons and kg/ha fertilizer estimates are explicitly grounded."""

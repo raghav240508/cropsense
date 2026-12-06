@@ -501,6 +501,14 @@ def _parse_pipe_lines(raw_content: str) -> list[list[str]]:
             and not all(_SEPARATOR_CELL_RE.match(p) for p in parts)
         ):
             rows.append(parts)
+    if len(rows) == 1 and len(rows[0]) >= 3 and all(":" in cell for cell in rows[0]):
+        expanded: list[list[str]] = []
+        for cell in rows[0]:
+            k, v = cell.split(":", 1)
+            if k.strip() and v.strip() and k.strip().lower() not in _PLACEHOLDER_PREFIXES:
+                expanded.append([k.strip(), v.strip()])
+        if len(expanded) >= 2:
+            return expanded
     return rows
 
 
@@ -542,12 +550,13 @@ def generate_crop_workspace_section(
         user_prompt = f"VERIFIED FACTS:\n{facts}\n\nGenerate 4 modern agriculture technologies for {crop_key}."
     else:
         sys_prompt = (
-            f"Write strictly in {lang_name} using ONLY 4 lines separated cleanly by ` | ` (NO leading/trailing pipes, NO intro, NO `---`):\n"
-            f"Input Item Name | Exact quantity/spec copied from VERIFIED FACTS (DO NOT invent fertilizer doses)\n"
-            f"Cover: 1) Seed & Spacing, 2) Urea (~{summary['urea_kg']} kg/ha), "
+            f"Write strictly in {lang_name} putting EACH of the 4 items on its OWN line (4 lines total, NO markdown table headers, NO `---`, NO intro).\n"
+            f"Format EVERY line with ONE middle `|` like:\n"
+            f"Seed & Spacing | <exact seed rate & spacing>\n"
+            f"Cover 4 lines: 1) Seed & Spacing, 2) Urea (~{summary['urea_kg']} kg/ha), "
             f"3) DAP (~{summary['dap_kg']} kg/ha) & MOP (~{summary['mop_kg']} kg/ha), 4) Soil pH & IPM Pack."
         )
-        user_prompt = f"VERIFIED FACTS:\n{facts}\n\nGenerate the 4 grounded input kit items for {crop_key}."
+        user_prompt = f"VERIFIED FACTS:\n{facts}\n\nGenerate 4 separate lines for {crop_key} input kit."
 
     eff_timeout = min(timeout_s, 22.0) if os.getenv("VERCEL") else max(timeout_s, 60.0)
     last_err = None
