@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API &amp; Working Condition · CropSense Admin</title>
+  <link rel="stylesheet" href="/css/shared.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+</head>
+<body data-page="admin">
+<script src="/js/i18n.js"></script>
+<script src="/js/shared-header.js"></script>
+<script src="/js/admin-common.js"></script>
+
+<main class="adm-wrap" aria-label="CropSense Admin API Details & Working Condition">
+  <section class="adm-grid-4">
+    <div class="adm-kpi">
+      <small>System Condition</small>
+      <strong id="apiCond">—</strong>
+      <span id="apiFramework">FastAPI · Python</span>
+    </div>
+    <div class="adm-kpi">
+      <small>MySQL 8.0 Engine</small>
+      <strong id="apiMysqlState">—</strong>
+      <span id="apiMysqlMeta">Ping latency: —</span>
+    </div>
+    <div class="adm-kpi">
+      <small>ML Model Service</small>
+      <strong id="apiMlState">—</strong>
+      <span id="apiMlMeta">cropRF.pkl check: —</span>
+    </div>
+    <div class="adm-kpi">
+      <small>Runtime Environment</small>
+      <strong id="apiOsName">—</strong>
+      <span id="apiSklearn">scikit-learn —</span>
+    </div>
+  </section>
+
+  <section class="adm-grid-2">
+    <article class="adm-card highlight">
+      <div class="adm-card-head">
+        <span class="adm-card-title">MySQL 8.0 Database Schema &amp; Row Counts</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="apiRefreshBtn" class="adm-btn" type="button" style="padding:5px 11px;font-size:0.75rem">↻ Refresh</button>
+          <button id="apiDbInitBtn" class="adm-btn gold" type="button" style="padding:5px 11px;font-size:0.75rem">Verify Schema</button>
+        </div>
+      </div>
+      <div class="adm-list" id="apiTableCounts"></div>
+      <div id="apiDbToast" class="adm-toast"></div>
+    </article>
+
+    <article class="adm-card highlight">
+      <div class="adm-card-head">
+        <span class="adm-card-title">Live API Endpoint Probe</span>
+        <button id="apiRunProbesBtn" class="adm-btn primary" type="button" style="padding:6px 13px;font-size:0.78rem">⚡ Ping All Endpoints</button>
+      </div>
+      <div class="adm-list" id="apiProbeResults">
+        <div class="adm-list-row">Click <strong>⚡ Ping All Endpoints</strong> to run live HTTP latency checks across Public, User Auth, ML &amp; Admin APIs.</div>
+      </div>
+    </article>
+  </section>
+
+  <article class="adm-card">
+    <div class="adm-card-head">
+      <span class="adm-card-title">Complete CropSense REST API Reference</span>
+      <span class="adm-pill gold" id="apiEpCount">Loading endpoints…</span>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Method</th><th>Endpoint Path</th><th>Access / Auth</th><th>Purpose</th></tr></thead>
+        <tbody id="apiCatalogBody"></tbody>
+      </table>
+    </div>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const { esc, adminFetch, mountAdminShell } = window.CropSenseAdmin;
+  if (!mountAdminShell('api', 'API Details & Live Working Condition', 'Real-time FastAPI, MySQL 8.0 & Random Forest operational monitor')) return;
+
+  async function loadSystemStatus() {
+    try {
+      const sys = await adminFetch('/api/admin/system-status');
+      const condEl = document.getElementById('apiCond');
+      condEl.textContent = sys.working_condition || 'OPERATIONAL';
+      condEl.style.color = sys.working_condition === 'OPERATIONAL' ? '#8df08d' : '#fca5a5';
+
+      const srv = sys.server || {};
+      document.getElementById('apiFramework').textContent = `${srv.framework || 'FastAPI'} · Py ${srv.python_version || ''}`;
+      document.getElementById('apiOsName').textContent = srv.os || 'Windows';
+      document.getElementById('apiSklearn').textContent = `scikit-learn ${srv.sklearn_version || 'live'}`;
+
+      const sql = sys.mysql || {};
+      document.getElementById('apiMysqlState').textContent = sql.connected ? `ONLINE (v${sql.mysql_version || '8.0'})` : 'OFFLINE';
+      document.getElementById('apiMysqlState').style.color = sql.connected ? '#8df08d' : '#fca5a5';
+      document.getElementById('apiMysqlMeta').textContent = `${sql.host || 'localhost'}:${sql.port || 3306}/${sql.database || 'cropsense_db'} · ${sql.ping_ms ?? 0} ms`;
+
+      const ml = sys.ml || {};
+      document.getElementById('apiMlState').textContent = ml.loaded ? 'HEALTHY' : 'ERROR';
+      document.getElementById('apiMlState').style.color = ml.loaded ? '#8df08d' : '#fca5a5';
+      document.getElementById('apiMlMeta').textContent = `${ml.model_size_kb ? ml.model_size_kb + ' KB' : 'cropRF.pkl'} · ${ml.check_ms ?? 0} ms`;
+
+      const ol = sys.ollama || {};
+      const olPill = ol.running ? `ONLINE · ${esc(ol.active_model || ol.configured_model || 'ollama')}` : 'FALLBACK MODE';
+      const olModels = Array.isArray(ol.models) && ol.models.length ? ol.models.join(', ') : (ol.configured_model || 'none detected');
+      const olRow = `
+        <div class="adm-list-row">
+          <div>
+            <strong><code>Ollama Local LLM</code></strong>
+            <span class="adm-sub-line">${esc(ol.url || 'http://127.0.0.1:11434')} · Models: ${esc(olModels)}</span>
+          </div>
+          <span class="adm-pill" style="${ol.running ? 'color:#8df08d;border-color:rgba(141,240,141,0.35)' : 'color:#fde68a;border-color:rgba(253,230,138,0.35)'}">${olPill}</span>
+        </div>
+      `;
+      const counts = sql.table_counts || {};
+      document.getElementById('apiTableCounts').innerHTML = olRow + (Object.entries(counts).map(([tbl, cnt]) => `
+        <div class="adm-list-row">
+          <div>
+            <strong><code>${esc(tbl)}</code></strong>
+            <span class="adm-sub-line">MySQL table inside ${esc(sql.database || 'cropsense_db')}</span>
+          </div>
+          <span class="adm-pill">${cnt} rows</span>
+        </div>
+      `).join('') || '<div class="adm-list-row">Table statistics unavailable.</div>');
+
+      const eps = sys.endpoints || [];
+      document.getElementById('apiEpCount').textContent = `${eps.length} Active Endpoints`;
+      document.getElementById('apiCatalogBody').innerHTML = eps.map(ep => `
+        <tr>
+          <td><span class="adm-pill ${ep.method === 'POST' ? 'gold' : ep.method === 'PUT' ? 'err' : ''}">${esc(ep.method)}</span></td>
+          <td><code>${esc(ep.path)}</code></td>
+          <td>${esc(ep.auth)}</td>
+          <td>${esc(ep.purpose)}</td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      document.getElementById('apiCond').textContent = 'ERR';
+      document.getElementById('apiTableCounts').innerHTML = `<div class="adm-list-row" style="color:#fecaca">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function runLiveProbes() {
+    const outEl = document.getElementById('apiProbeResults');
+    const auth = window.CropSenseShared && window.CropSenseShared.getAuth();
+    const headers = { 'Content-Type': 'application/json' };
+    if (auth && auth.token && !String(auth.token).startsWith('local-')) {
+      headers['Authorization'] = 'Bearer ' + auth.token;
+    }
+    const probes = [
+      { label: 'GET /health', url: '/health', method: 'GET' },
+      { label: 'GET /api/model-info', url: '/api/model-info', method: 'GET' },
+      { label: 'GET /api/crops', url: '/api/crops', method: 'GET' },
+      { label: 'GET /api/advisories', url: '/api/advisories', method: 'GET' },
+      { label: 'GET /api/ai-status', url: '/api/ai-status', method: 'GET' },
+      { label: 'GET /api/auth/me', url: '/api/auth/me', method: 'GET' },
+      { label: 'GET /api/admin/overview', url: '/api/admin/overview', method: 'GET' },
+      { label: 'GET /api/admin/system-status', url: '/api/admin/system-status', method: 'GET' },
+      { label: 'POST /predict (dry-run)', url: '/predict', method: 'POST', body: JSON.stringify({ N: 90, P: 42, K: 43, temperature: 20.88, humidity: 82, ph: 6.5, rainfall: 202.94, log_to_db: false }) }
+    ];
+    outEl.innerHTML = '<div class="adm-list-row">Probing endpoints…</div>';
+    const rows = [];
+    for (const p of probes) {
+      const t0 = performance.now();
+      try {
+        const resp = await fetch(p.url, { method: p.method, headers, body: p.body, cache: 'no-store' });
+        const ms = Math.round(performance.now() - t0);
+        rows.push(`
+          <div class="adm-list-row">
+            <div><strong><code>${esc(p.label)}</code></strong><span class="adm-sub-line">Roundtrip latency: ${ms} ms</span></div>
+            <span class="adm-pill ${resp.ok ? '' : 'err'}">HTTP ${resp.status}</span>
+          </div>
+        `);
+      } catch (err) {
+        const ms = Math.round(performance.now() - t0);
+        rows.push(`
+          <div class="adm-list-row">
+            <div><strong><code>${esc(p.label)}</code></strong><span class="adm-sub-line">${esc(err.message)} (${ms} ms)</span></div>
+            <span class="adm-pill err">FAILED</span>
+          </div>
+        `);
+      }
+    }
+    outEl.innerHTML = rows.join('');
+  }
+
+  document.getElementById('apiRefreshBtn').addEventListener('click', loadSystemStatus);
+  document.getElementById('apiRunProbesBtn').addEventListener('click', runLiveProbes);
+  document.getElementById('apiDbInitBtn').addEventListener('click', async () => {
+    const toast = document.getElementById('apiDbToast');
+    try {
+      const res = await adminFetch('/api/db/init', { method: 'POST' });
+      toast.className = 'adm-toast ok';
+      toast.textContent = `✓ Verified schema on ${res.database} (${res.table_counts?.crops || 22} crops present, custom edits preserved).`;
+      loadSystemStatus();
+    } catch (err) {
+      toast.className = 'adm-toast err';
+      toast.textContent = '✗ ' + err.message;
+    }
+  });
+
+  loadSystemStatus();
+})();
+</script>
+</body>
+</html>

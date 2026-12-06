@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vercel/
+ml/RAndom_forest_crop.ipynb
+docs/*.pptx
+docs/*.pdf
+
+.vercel

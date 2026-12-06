@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Dashboard · CropSense Desktop</title>
+  <link rel="stylesheet" href="/css/shared.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --win-bg: #07110d;
+      --win-surface: rgba(16, 30, 24, 0.78);
+      --win-card: rgba(20, 36, 29, 0.86);
+      --win-border: rgba(155, 225, 93, 0.22);
+      --win-accent: #3ddc84;
+      --win-gold: #f5a642;
+      --win-text: #f1f7f3;
+      --win-muted: rgba(215, 234, 222, 0.68);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(900px 520px at 14% 8%, rgba(61, 220, 132, 0.14), transparent 62%),
+        radial-gradient(760px 480px at 88% 12%, rgba(245, 166, 66, 0.12), transparent 60%),
+        var(--win-bg);
+      color: var(--win-text);
+      font-family: "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    #winDashboardView {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 78px 24px 44px;
+      animation: winFadeIn 0.28s ease-out;
+    }
+    @keyframes winFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    .win-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      background: var(--win-surface);
+      border: 1px solid var(--win-border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
+      margin-bottom: 18px;
+    }
+
+    .win-user-block { display: flex; align-items: center; gap: 14px; }
+    .win-avatar {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: linear-gradient(135deg, #3ddc84, #0ea5e9);
+      color: #05160e;
+      font-weight: 800; font-size: 1.18rem;
+      display: grid; place-items: center;
+      box-shadow: 0 8px 20px rgba(61, 220, 132, 0.28);
+      flex-shrink: 0;
+    }
+    .win-kicker {
+      font: 600 0.72rem "JetBrains Mono", monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #8df08d;
+    }
+    .win-title {
+      margin: 2px 0 4px;
+      font: 800 1.55rem/1.15 "Bricolage Grotesque", "Segoe UI", sans-serif;
+      color: #ffffff;
+    }
+    .win-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--win-muted);
+    }
+    .win-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font: 600 0.72rem "JetBrains Mono", monospace;
+      background: rgba(61, 220, 132, 0.16);
+      border: 1px solid rgba(61, 220, 132, 0.35);
+      color: #8df08d;
+    }
+    .win-pill.warn {
+      background: rgba(245, 166, 66, 0.16);
+      border-color: rgba(245, 166, 66, 0.42);
+      color: #ffd185;
+    }
+
+    .win-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .win-tab-strip {
+      display: inline-flex;
+      background: rgba(5, 12, 9, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .win-tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--win-muted);
+      padding: 8px 15px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+    }
+    .win-tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+    .win-tab-btn.active {
+      background: rgba(61, 220, 132, 0.22);
+      color: #baffc9;
+      box-shadow: inset 0 0 0 1px rgba(110, 232, 149, 0.45);
+    }
+
+    .win-btn {
+      appearance: none;
+      border: 1px solid rgba(155, 225, 93, 0.3);
+      background: rgba(255, 255, 255, 0.06);
+      color: #edf7f0;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.16s, border-color 0.16s;
+    }
+    .win-btn:hover { background: rgba(61, 220, 132, 0.16); border-color: rgba(155, 225, 93, 0.55); }
+    .win-btn.primary {
+      background: linear-gradient(135deg, #2fb96e, #3ddc84);
+      border-color: transparent;
+      color: #05160e;
+      font-weight: 700;
+    }
+    .win-btn.gold {
+      background: rgba(245, 166, 66, 0.18);
+      border-color: rgba(245, 166, 66, 0.45);
+      color: #ffd996;
+    }
+    .win-btn.danger {
+      border-color: rgba(248, 113, 113, 0.4);
+      background: rgba(248, 113, 113, 0.12);
+      color: #fecaca;
+    }
+    .win-btn.danger:hover { background: rgba(248, 113, 113, 0.24); }
+
+    .win-pane { display: none; }
+    .win-pane.active { display: block; animation: winFadeIn 0.22s ease-out; }
+
+    .win-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .win-card {
+      background: var(--win-card);
+      border: 1px solid var(--win-border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .win-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .win-card-title {
+      font: 700 0.78rem "JetBrains Mono", monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #a7e88a;
+    }
+
+    .win-wx-box {
+      background: linear-gradient(135deg, #103b2a 0%, #164e3e 54%, #1f332c 100%);
+      border: 1px solid rgba(110, 232, 149, 0.34);
+    }
+    .win-wx-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .win-wx-temp {
+      font: 800 2.5rem/1 "Bricolage Grotesque", sans-serif;
+      color: #ffffff;
+    }
+    .win-wx-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .win-metric-tile {
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .win-metric-tile small { display: block; font-size: 0.68rem; color: var(--win-muted); }
+    .win-metric-tile strong { font: 700 0.9rem "JetBrains Mono", monospace; color: #fff; }
+
+    .win-rec-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      padding: 8px 0;
+    }
+    .win-ring-wrap { position: relative; width: 76px; height: 76px; flex-shrink: 0; }
+    .win-ring-wrap svg { transform: rotate(-90deg); }
+    .win-ring-wrap b {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font: 800 0.95rem "JetBrains Mono", monospace; color: #fff;
+    }
+    .win-rec-crop {
+      font: 800 1.4rem "Bricolage Grotesque", sans-serif;
+      text-transform: capitalize;
+      color: #ffffff;
+    }
+    .win-rec-sub { font-size: 0.82rem; color: var(--win-muted); margin-top: 3px; }
+    .win-rec-cta { font-size: 0.8rem; font-weight: 700; color: #6ee895; margin-top: 6px; }
+
+    .win-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .win-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: rgba(8, 17, 13, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.86rem;
+    }
+    .win-list-row.clickable { cursor: pointer; transition: border-color 0.16s, background 0.16s; }
+    .win-list-row.clickable:hover { border-color: rgba(110, 232, 149, 0.45); background: rgba(20, 44, 33, 0.72); }
+    .win-row-sub { display: block; font-size: 0.76rem; color: var(--win-muted); margin-top: 2px; }
+
+    .win-seg {
+      display: inline-flex;
+      background: rgba(6, 13, 10, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .win-seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--win-muted);
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .win-seg-btn.active {
+      background: rgba(61, 220, 132, 0.22);
+      color: #baffc9;
+    }
+
+    .win-admin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 980px) {
+      .win-grid-2, .win-admin-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-page="dashboard">
+<script src="/js/i18n.js?v=20261205b"></script>
+<script src="/js/shared-header.js?v=20261205b"></script>
+<script src="/js/crops-data.js?v=20261205b"></script>
+
+<main id="winDashboardView" aria-label="CropSense Windows User Dashboard">
+  <section class="win-topbar">
+    <div class="win-user-block">
+      <div class="win-avatar" id="winAvatarBadge">F</div>
+      <div>
+        <div class="win-kicker" id="winRoleKicker">FARMER WORKSPACE · CROPSENSE</div>
+        <h1 class="win-title" id="winGreeting">Good Morning, Farmer</h1>
+        <div class="win-meta-row">
+          <span id="winHeaderEmail">farmer@cropsense.in</span>
+          <span>•</span>
+          <span id="winHeaderRegion">Hyderabad, Telangana</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="win-topbar-right">
+      <nav class="win-tab-strip" aria-label="Dashboard sections">
+        <button class="win-tab-btn active" type="button" data-win-tab="today">Today</button>
+        <button class="win-tab-btn" type="button" data-win-tab="history">Activity &amp; Inputs</button>
+        <button class="win-tab-btn" type="button" data-win-tab="profile">Profile</button>
+      </nav>
+      <button id="winTopSignOutBtn" class="win-btn danger" type="button">Sign Out</button>
+    </div>
+  </section>
+
+  <!-- TAB 1: TODAY OVERVIEW -->
+  <section class="win-pane active" id="winTabToday">
+    <div class="win-grid-2">
+      <article class="win-card win-wx-box">
+        <div class="win-card-head">
+          <span class="win-card-title">Your Field Values</span>
+          <a href="/crop-recommendation" class="win-btn" style="padding:5px 10px;font-size:0.74rem">Edit Inputs →</a>
+        </div>
+        <div class="win-wx-main">
+          <div class="win-wx-temp" id="winWxTemp">20.9°C</div>
+        </div>
+        <div class="win-wx-metrics">
+          <div class="win-metric-tile"><small>Humidity</small><strong id="winWxHum">82%</strong></div>
+          <div class="win-metric-tile"><small>Rainfall</small><strong id="winWxRain">203mm</strong></div>
+          <div class="win-metric-tile"><small>Soil pH</small><strong id="winWxPh">6.5</strong></div>
+          <div class="win-metric-tile"><small>N·P·K</small><strong id="winWxNpk">90·42·43</strong></div>
+        </div>
+      </article>
+
+      <article class="win-card">
+        <div class="win-card-head">
+          <span class="win-card-title">Your Latest Prediction</span>
+        </div>
+        <div class="win-rec-wrap" id="winRecOpenBtn">
+          <div class="win-ring-wrap">
+            <svg viewBox="0 0 76 76" width="76" height="76">
+              <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" />
+              <circle id="winRecRing" cx="38" cy="38" r="30" fill="none" stroke="#3ddc84" stroke-width="6" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5" />
+            </svg>
+            <b id="winRecPct">—</b>
+          </div>
+          <div>
+            <div class="win-rec-crop" id="winRecCrop">No prediction yet</div>
+            <div class="win-rec-sub" id="winRecMeta">Run Crop Recommendation to see your Best-3 result.</div>
+            <div class="win-rec-cta" id="winRecCta">Open Crop Recommendation →</div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="win-grid-2">
+      <article class="win-card">
+        <div class="win-card-head">
+          <span class="win-card-title">Your Inputs &amp; Recent Activity</span>
+          <button class="win-btn" id="winSeeAllBtn" type="button" style="padding:5px 10px;font-size:0.75rem">View Full History →</button>
+        </div>
+        <div id="winTodayInputsList" class="win-list"></div>
+      </article>
+
+      <article class="win-card">
+        <div class="win-card-head">
+          <span class="win-card-title">Regional Crop Advisories</span>
+          <button class="win-btn" id="winRefreshTodayBtn" type="button" style="padding:5px 10px;font-size:0.75rem">↻ Refresh</button>
+        </div>
+        <div id="winAdvisoriesList" class="win-list"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- TAB 2: USER INPUTS & HISTORY -->
+  <section class="win-pane" id="winTabHistory">
+    <article class="win-card">
+      <div class="win-card-head" style="flex-wrap:wrap">
+        <div>
+          <span class="win-card-title">Your Activity &amp; Input History</span>
+          <div id="winHistoryStatus" style="font-size:0.8rem;color:var(--win-muted);margin-top:4px">Loading your inputs and predictions…</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="win-seg" id="winActSeg">
+            <button class="win-seg-btn active" type="button" data-act-filter="all">All</button>
+            <button class="win-seg-btn" type="button" data-act-filter="prediction">Predictions</button>
+            <button class="win-seg-btn" type="button" data-act-filter="input">Inputs</button>
+            <button class="win-seg-btn" type="button" data-act-filter="ai">AI Q&amp;A</button>
+          </div>
+          <button class="win-btn" id="winSyncHistoryBtn" type="button">↻ Refresh</button>
+        </div>
+      </div>
+      <div id="winHistoryList" class="win-list"></div>
+    </article>
+  </section>
+
+  <!-- TAB 3: PROFILE -->
+  <section class="win-pane" id="winTabProfile">
+    <div class="win-grid-2">
+      <article class="win-card">
+        <div class="win-card-head">
+          <span class="win-card-title">Account Profile</span>
+          <span class="win-pill" id="winProfileRole">FARMER</span>
+        </div>
+        <div class="win-list">
+          <div class="win-list-row">
+            <div><strong id="winProfileName">Farmer</strong><span class="win-row-sub" id="winProfileEmail">farmer@cropsense.in</span></div>
+          </div>
+          <div class="win-list-row"><span>Region</span><strong id="winProfileRegion">Hyderabad, Telangana</strong></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end">
+          <button class="win-btn danger" id="winSignOutBtn" type="button">Sign Out of Account</button>
+        </div>
+      </article>
+
+      <article class="win-card" id="winAdminConsoleCard" style="display:none">
+        <div class="win-card-head">
+          <span class="win-card-title" style="color:#ffd185">Admin Operations Suite</span>
+          <span class="win-pill warn">ADMIN ROLE</span>
+        </div>
+        <p style="margin:0;font-size:0.86rem;color:var(--win-muted);line-height:1.5">
+          Manage the Random Forest ML engine, inspect live API &amp; MySQL working conditions, publish regional advisories, and edit in-depth 22-crop agronomy pages.
+        </p>
+        <div class="win-admin-grid">
+          <a href="/admin" class="win-btn gold">🛡️ Admin Overview</a>
+          <a href="/admin-ml" class="win-btn gold">🧠 ML Model Console</a>
+          <a href="/admin-api" class="win-btn gold">⚡ API &amp; Live Health</a>
+          <a href="/admin-crops" class="win-btn primary">🌾 Edit 22 Crop Details</a>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const winTabBtns = Array.from(document.querySelectorAll('.win-tab-btn'));
+  const winTabMap = {
+    today: document.getElementById('winTabToday'),
+    history: document.getElementById('winTabHistory'),
+    profile: document.getElementById('winTabProfile')
+  };
+  let winActFilter = 'all';
+  let winCachedActivity = { predictions: [], inputs: [], ai: [] };
+  let latestUserCrop = '';
+
+  function switchWinTab(name) {
+    const key = winTabMap[name] ? name : 'today';
+    winTabBtns.forEach(b => b.classList.toggle('active', b.dataset.winTab === key));
+    Object.entries(winTabMap).forEach(([k, el]) => { if (el) el.classList.toggle('active', k === key); });
+  }
+  winTabBtns.forEach(btn => btn.addEventListener('click', () => switchWinTab(btn.dataset.winTab)));
+
+  document.getElementById('winTopSignOutBtn').addEventListener('click', window.CropSenseShared.signOut);
+  document.getElementById('winSignOutBtn').addEventListener('click', window.CropSenseShared.signOut);
+  document.getElementById('winSeeAllBtn').addEventListener('click', () => switchWinTab('history'));
+
+  function toUtcDate(ts) {
+    if (!ts) return null;
+    const raw = String(ts).trim();
+    const norm = (raw.includes('T') || raw.endsWith('Z')) ? raw : (raw.replace(' ', 'T') + 'Z');
+    const d = new Date(norm);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function formatTimeShort(iso) {
+    if (!iso) return 'Just now';
+    const d = toUtcDate(iso);
+    if (!d) return String(iso).slice(0, 16).replace('T', ' ');
+    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderWinFieldMetrics() {
+    const f = window.CropSenseShared.getFieldState();
+    document.getElementById('winWxTemp').textContent = Number(f.temperature).toFixed(1) + '°C';
+    document.getElementById('winWxHum').textContent = Math.round(f.humidity) + '%';
+    document.getElementById('winWxRain').textContent = Math.round(f.rainfall) + 'mm';
+    document.getElementById('winWxPh').textContent = Number(f.ph).toFixed(1);
+    document.getElementById('winWxNpk').textContent = `${Math.round(f.N)}·${Math.round(f.P)}·${Math.round(f.K)}`;
+  }
+
+  function renderWinLatestRec(cropName, confVal, metaLine) {
+    const ring = document.getElementById('winRecRing');
+    const pctEl = document.getElementById('winRecPct');
+    const cropEl = document.getElementById('winRecCrop');
+    const metaEl = document.getElementById('winRecMeta');
+    const ctaEl = document.getElementById('winRecCta');
+
+    if (!cropName) {
+      latestUserCrop = '';
+      ring.setAttribute('stroke-dashoffset', '188.5');
+      pctEl.textContent = '—';
+      cropEl.textContent = 'No prediction yet';
+      metaEl.textContent = 'Enter soil & climate parameters to get your Best-3 recommendation.';
+      ctaEl.textContent = 'Open Crop Recommendation →';
+      return;
+    }
+
+    const pct = Math.max(1, Math.min(100, Math.round((confVal > 1 ? confVal / 100 : confVal) * 100)));
+    ring.setAttribute('stroke-dashoffset', String((188.5 * (1 - pct / 100)).toFixed(1)));
+    pctEl.textContent = pct + '%';
+    cropEl.textContent = cropName;
+    metaEl.textContent = metaLine || 'Tap to open AI cultivation blueprint & kit';
+    ctaEl.textContent = `Open ${cropName} in AI Crop Search →`;
+    latestUserCrop = String(cropName).toLowerCase();
+  }
+
+  document.getElementById('winRecOpenBtn').addEventListener('click', () => {
+    window.location.href = latestUserCrop ? ('/ai-crop-search?crop=' + encodeURIComponent(latestUserCrop)) : '/crop-recommendation';
+  });
+
+  function renderWinAdvisories(statuses) {
+    const list = document.getElementById('winAdvisoriesList');
+    list.innerHTML = '';
+    if (!statuses || !statuses.length) {
+      const r = document.createElement('div');
+      r.className = 'win-list-row';
+      r.textContent = 'All monitored crops are operating normally.';
+      list.appendChild(r);
+      return;
+    }
+    statuses.slice(0, 4).forEach(st => {
+      const row = document.createElement('div');
+      row.className = 'win-list-row';
+      const left = document.createElement('div');
+      const title = document.createElement('strong');
+      title.style.textTransform = 'capitalize';
+      title.textContent = st.crop_name || 'Advisory';
+      const sub = document.createElement('span');
+      sub.className = 'win-row-sub';
+      sub.textContent = st.status_note || '';
+      left.appendChild(title); left.appendChild(sub);
+      const pill = document.createElement('span');
+      pill.className = 'win-pill' + (String(st.health_status || '').toLowerCase() === 'watch' ? ' warn' : '');
+      pill.textContent = st.health_status || 'Optimal';
+      row.appendChild(left); row.appendChild(pill);
+      list.appendChild(row);
+    });
+  }
+
+  function buildActivityTimeline(data) {
+    const out = [];
+    (data.predictions || []).forEach(p => {
+      out.push({
+        cat: 'prediction',
+        badge: `${Math.round((Number(p.confidence_score) || 0.9) * 100)}%`,
+        title: `Prediction: ${p.predicted_crop || 'rice'}`,
+        sub: `N:${p.nitrogen} P:${p.phosphorus} K:${p.potassium} · pH:${p.soil_ph} · Rain:${p.rainfall}mm`,
+        ts: p.created_at || '',
+        fields: { N: p.nitrogen, P: p.phosphorus, K: p.potassium, ph: p.soil_ph, rainfall: p.rainfall, temperature: p.temperature, humidity: p.humidity, crop: p.predicted_crop },
+        crop: p.predicted_crop || 'rice'
+      });
+    });
+    (data.ai || []).forEach(a => {
+      const ans = String(a.answer || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      out.push({
+        cat: 'ai',
+        badge: String(a.engine || '').startsWith('ollama:') ? 'OLLAMA AI' : a.engine === 'cropsense-ai' ? 'CROPSENSE AI' : 'AI Q&A',
+        title: `AI Q&A · ${a.crop_name || 'crop'}`,
+        sub: `Q: ${a.question || ''} — ${ans.slice(0, 110)}${ans.length > 110 ? '…' : ''}`,
+        ts: a.created_at || '',
+        crop: a.crop_name || 'rice'
+      });
+    });
+    (data.inputs || []).forEach(u => {
+      if (u.kind === 'prediction' && (data.predictions || []).length) return;
+      if (u.kind === 'ai_question' && (data.ai || []).length) return;
+      const cat = u.kind === 'prediction' ? 'prediction' : u.kind === 'ai_question' ? 'ai' : 'input';
+      const badgeMap = { field_input: 'SOIL/WX', voice_input: 'VOICE', gps_weather: 'GPS', crop_search: 'SEARCH', what_if: 'WHAT-IF', kit_check: 'KIT', prediction: 'PREDICT', ai_question: 'AI Q&A' };
+      out.push({
+        cat,
+        badge: badgeMap[u.kind] || 'INPUT',
+        title: u.title || 'User Input',
+        sub: u.detail || '',
+        ts: u.created_at || '',
+        fields: u.fields || null,
+        crop: u.crop || ''
+      });
+    });
+    out.sort((a, b) => {
+      const da = toUtcDate(a.ts), db = toUtcDate(b.ts);
+      return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+    });
+    return out;
+  }
+
+  function renderTodayInputsPreview(timeline) {
+    const box = document.getElementById('winTodayInputsList');
+    if (!box) return;
+    box.innerHTML = '';
+    const f = window.CropSenseShared.getFieldState();
+    const currentRow = document.createElement('div');
+    currentRow.className = 'win-list-row clickable';
+    currentRow.innerHTML = `<div><strong>Your Soil &amp; Climate Values</strong><span class="win-row-sub">N:${Math.round(f.N)} · P:${Math.round(f.P)} · K:${Math.round(f.K)} · pH:${Number(f.ph).toFixed(1)} · ${Number(f.temperature).toFixed(1)}°C · ${Math.round(f.humidity)}% · ${Math.round(f.rainfall)}mm</span></div><span class="win-pill">EDIT</span>`;
+    currentRow.addEventListener('click', () => { window.location.href = '/crop-recommendation'; });
+    box.appendChild(currentRow);
+
+    if (!timeline.length) {
+      const empty = document.createElement('div');
+      empty.className = 'win-list-row';
+      empty.textContent = 'No prior activity recorded for this account yet.';
+      box.appendChild(empty);
+      return;
+    }
+
+    timeline.slice(0, 3).forEach(item => {
+      const r = document.createElement('div');
+      r.className = 'win-list-row clickable';
+      const left = document.createElement('div');
+      const st = document.createElement('strong'); st.style.textTransform = 'capitalize'; st.textContent = item.title;
+      const sb = document.createElement('span'); sb.className = 'win-row-sub'; sb.textContent = `${item.sub} · ${formatTimeShort(item.ts)}`;
+      left.appendChild(st); left.appendChild(sb);
+      const b = document.createElement('span'); b.className = 'win-pill' + (item.cat === 'input' ? ' warn' : ''); b.textContent = item.badge;
+      r.appendChild(left); r.appendChild(b);
+      r.addEventListener('click', () => switchWinTab('history'));
+      box.appendChild(r);
+    });
+  }
+
+  function renderWinHistory(data) {
+    winCachedActivity = data || { predictions: [], inputs: [], ai: [] };
+    const timeline = buildActivityTimeline(winCachedActivity);
+    renderTodayInputsPreview(timeline);
+
+    const visible = winActFilter === 'all' ? timeline : timeline.filter(it => it.cat === winActFilter);
+    document.getElementById('winHistoryStatus').textContent =
+      `${timeline.length} recorded item(s) for your account (${(data.predictions || []).length} predictions · ${(data.inputs || []).length} inputs · ${(data.ai || []).length} AI Q&A)`;
+
+    const list = document.getElementById('winHistoryList');
+    list.innerHTML = '';
+    if (!visible.length) {
+      const r = document.createElement('div');
+      r.className = 'win-list-row';
+      r.textContent = 'No history yet for this account. Enter soil values, predict crops, or ask AI Crop Search.';
+      list.appendChild(r);
+      return;
+    }
+    visible.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'win-list-row' + ((item.crop || item.fields) ? ' clickable' : '');
+      const left = document.createElement('div');
+      const title = document.createElement('strong');
+      title.style.textTransform = 'capitalize';
+      title.textContent = item.title;
+      const sub = document.createElement('span');
+      sub.className = 'win-row-sub';
+      sub.textContent = `${item.sub} (${formatTimeShort(item.ts)})`;
+      left.appendChild(title); left.appendChild(sub);
+      const pill = document.createElement('span');
+      pill.className = 'win-pill' + (item.cat === 'input' ? ' warn' : '');
+      pill.textContent = item.badge;
+      row.appendChild(left); row.appendChild(pill);
+      if (item.fields || item.crop) {
+        row.addEventListener('click', () => {
+          if (item.fields) window.CropSenseShared.saveFieldState(item.fields);
+          window.location.href = (item.cat === 'input' && !item.crop)
+            ? '/crop-recommendation'
+            : '/ai-crop-search?crop=' + encodeURIComponent(item.crop || 'rice');
+        });
+      }
+      list.appendChild(row);
+    });
+  }
+
+  document.querySelectorAll('#winActSeg .win-seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      winActFilter = btn.dataset.actFilter || 'all';
+      document.querySelectorAll('#winActSeg .win-seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderWinHistory(winCachedActivity);
+    });
+  });
+
+  async function refreshDashboardData() {
+    const auth = window.CropSenseShared.getAuth();
+    const user = (auth && auth.user) || { full_name: 'Farmer', email: '', role: 'farmer', region: 'Hyderabad, Telangana' };
+    const userEmail = String(user.email || '').trim();
+    const hr = new Date().getHours();
+    const greetWord = hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
+    const firstName = String(user.full_name || userEmail || 'Farmer').split(' ')[0];
+
+    document.getElementById('winAvatarBadge').textContent = firstName.charAt(0).toUpperCase();
+    document.getElementById('winRoleKicker').textContent = `${String(user.role || 'farmer').toUpperCase()} WORKSPACE · CROPSENSE`;
+    document.getElementById('winGreeting').textContent = `${greetWord}, ${firstName}`;
+    document.getElementById('winHeaderEmail').textContent = userEmail || 'Signed in';
+    document.getElementById('winHeaderRegion').textContent = user.region || 'Hyderabad, Telangana';
+    document.getElementById('winProfileName').textContent = user.full_name || 'Farmer';
+    document.getElementById('winProfileEmail').textContent = userEmail || 'Signed in';
+    document.getElementById('winProfileRole').textContent = String(user.role || 'farmer').toUpperCase();
+    document.getElementById('winProfileRegion').textContent = user.region || 'Hyderabad, Telangana';
+    const canAdmin = window.CropSenseShared && window.CropSenseShared.isAdmin ? window.CropSenseShared.isAdmin() : false;
+    document.getElementById('winAdminConsoleCard').style.display = canAdmin ? 'flex' : 'none';
+
+    renderWinFieldMetrics();
+
+    const localInputs = window.CropSenseShared.getUserActivity ? window.CropSenseShared.getUserActivity(userEmail) : [];
+    const localPreds = window.CropSenseShared.getLocalPredictions ? window.CropSenseShared.getLocalPredictions(userEmail) : [];
+    renderWinHistory({ predictions: localPreds, ai: [], inputs: localInputs });
+
+    try {
+      const headers = {};
+      if (auth && auth.token && !String(auth.token).startsWith('local-')) {
+        headers['Authorization'] = 'Bearer ' + auth.token;
+      }
+      const [hResp, advResp] = await Promise.all([fetch('/health'), fetch('/api/advisories')]);
+      const health = await hResp.json(), adv = await advResp.json();
+      renderWinAdvisories(adv.crop_statuses || []);
+
+      if (health.mysql_connected) {
+        const qEmail = userEmail ? `user_email=${encodeURIComponent(userEmail)}&limit=40` : 'limit=40';
+        const [pResp, aResp] = await Promise.all([
+          fetch('/api/predictions?' + qEmail, { headers }),
+          fetch('/api/ai-consult?' + qEmail, { headers })
+        ]);
+        const rows = ((await pResp.json()).predictions || []);
+        const aiRows = ((await aResp.json()).consultations || []);
+        renderWinHistory({ predictions: rows, ai: aiRows, inputs: localInputs });
+        if (rows.length) {
+          const top = rows[0];
+          renderWinLatestRec(top.predicted_crop, top.confidence_score, `N ${top.nitrogen} · P ${top.phosphorus} · K ${top.potassium} · Rain ${top.rainfall}mm`);
+        } else {
+          renderWinLatestRec(null, 0, '');
+        }
+      } else {
+        renderWinHistory({ predictions: localPreds, ai: [], inputs: localInputs });
+        if (localPreds.length) {
+          const top = localPreds[0];
+          renderWinLatestRec(top.predicted_crop, top.confidence_score, `N ${top.nitrogen} · P ${top.phosphorus} · K ${top.potassium} · Rain ${top.rainfall}mm`);
+        } else {
+          renderWinLatestRec(null, 0, '');
+        }
+      }
+    } catch (err) {
+      renderWinAdvisories([]);
+      renderWinHistory({ predictions: localPreds, ai: [], inputs: localInputs });
+      if (localPreds.length) renderWinLatestRec(localPreds[0].predicted_crop, localPreds[0].confidence_score);
+      else renderWinLatestRec(null, 0, '');
+    }
+  }
+
+  document.getElementById('winRefreshTodayBtn').addEventListener('click', refreshDashboardData);
+  document.getElementById('winSyncHistoryBtn').addEventListener('click', refreshDashboardData);
+
+  window.addEventListener('cs:langchange', () => {
+    refreshDashboardData();
+  });
+
+  refreshDashboardData();
+})();
+</script>
+</body>
+</html>

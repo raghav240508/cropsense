@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Crop Search &amp; Cultivation Guide · CropSense</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/shared.css?v=20261205b" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #060b08;
+      color: #f3efe6;
+      font-family: Inter, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    #aiAgentPage {
+      position: relative;
+      min-height: 100vh;
+      padding-top: 66px;
+      padding-bottom: 72px;
+      background:
+        radial-gradient(960px 580px at 14% 0%, rgba(212, 175, 55, 0.14), transparent 62%),
+        radial-gradient(840px 520px at 88% 4%, rgba(46, 155, 62, 0.16), transparent 60%),
+        radial-gradient(700px 500px at 50% 100%, rgba(212, 175, 55, 0.08), transparent 65%),
+        #060b08;
+      animation: aiPageFade 0.45s cubic-bezier(.2,.8,.2,1);
+    }
+    @keyframes aiPageFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .aip-wrap { max-width: 1260px; margin: 0 auto; padding: 26px 24px 0; }
+    .aip-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      padding: 30px 32px;
+      background: linear-gradient(145deg, rgba(16, 27, 20, 0.92), rgba(9, 15, 11, 0.96));
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      box-shadow: 0 36px 80px -36px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 232, 168, 0.14);
+      margin-bottom: 24px;
+    }
+    .aip-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(520px 220px at 90% 10%, rgba(212, 175, 55, 0.12), transparent 70%);
+      pointer-events: none;
+    }
+    .aip-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+    .aip-crop-id { display: flex; align-items: center; gap: 18px; }
+    .aip-emblem {
+      width: 74px;
+      height: 74px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(212, 175, 55, 0.18), rgba(46, 155, 62, 0.18));
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+      flex-shrink: 0;
+    }
+    .aip-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font: 600 0.72rem 'JetBrains Mono', ui-monospace, monospace;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #e4c36d;
+      margin-bottom: 6px;
+    }
+    .aip-dot { width: 8px; height: 8px; border-radius: 50%; background: #6ee787; box-shadow: 0 0 12px #6ee787; }
+    .aip-hero h1 { margin: 0; font: 800 clamp(1.85rem, 3.2vw, 2.7rem)/1.08 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -0.025em; color: #fbf7ee; }
+    .aip-hero h1 span { background: linear-gradient(90deg, #f3d789, #8df08d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .aip-trace { margin-top: 10px; font: 500 0.85rem 'JetBrains Mono', ui-monospace, monospace; color: #b7c9bc; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); padding: 8px 14px; border-radius: 12px; display: inline-block; }
+
+    .aip-hero-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; z-index: 2; }
+    .aip-select {
+      background: rgba(18, 28, 22, 0.92);
+      color: #f6efe0;
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font: 600 0.86rem Inter, sans-serif;
+      cursor: pointer;
+      outline: none;
+    }
+    .aip-select option { background: #0e1712; color: #f6efe0; }
+    .aip-loading-box { padding: 24px 20px; border-radius: 18px; border: 1px dashed rgba(212, 175, 55, 0.35); background: rgba(255, 255, 255, 0.025); color: #d8c89e; font: 500 0.88rem 'JetBrains Mono', ui-monospace, monospace; text-align: center; }
+    .aip-btn {
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f3efe6;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font: 600 0.83rem Inter, sans-serif;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+    }
+    .aip-btn:hover { background: rgba(212, 175, 55, 0.14); border-color: rgba(240, 207, 123, 0.6); transform: translateY(-1px); }
+    .aip-btn-gold { background: linear-gradient(135deg, #ebd082, #c49635); color: #09110c; border: 0; box-shadow: 0 10px 26px -8px rgba(212, 175, 55, 0.55); }
+    .aip-btn-gold:hover { background: linear-gradient(135deg, #f5dc95, #d4a644); color: #060b08; }
+
+    .aip-telemetry { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 22px; position: relative; z-index: 1; }
+    .aip-stat { background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(212, 175, 55, 0.18); border-radius: 16px; padding: 13px 15px; }
+    .aip-stat small { display: block; font: 600 0.68rem 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: #9bb0a2; margin-bottom: 5px; }
+    .aip-stat strong { display: block; font: 700 1.15rem 'Bricolage Grotesque', system-ui, sans-serif; color: #f6e1a2; }
+    .aip-stat span { display: block; font-size: 0.74rem; color: #8ea395; margin-top: 2px; }
+
+    .aip-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 24px; align-items: start; }
+    .aip-card { background: rgba(13, 21, 16, 0.86); border: 1px solid rgba(212, 175, 55, 0.2); border-radius: 26px; padding: 24px; backdrop-filter: blur(16px); box-shadow: 0 28px 64px -32px rgba(0, 0, 0, 0.8); }
+    .aip-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    .aip-tab { border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); color: #b7c8bc; padding: 10px 16px; border-radius: 999px; font: 600 0.85rem Inter, sans-serif; cursor: pointer; transition: all 0.2s ease; }
+    .aip-tab:hover { color: #fff; border-color: rgba(212, 175, 55, 0.45); }
+    .aip-tab.active { background: linear-gradient(135deg, rgba(235, 208, 130, 0.22), rgba(46, 155, 62, 0.24)); border-color: rgba(235, 208, 130, 0.65); color: #f8e5ac; box-shadow: 0 8px 20px -10px rgba(212, 175, 55, 0.5); }
+    .aip-pane { display: none; }
+    .aip-pane.active { display: block; animation: aiPageFade 0.3s ease; }
+
+    .aip-stage-list { display: grid; gap: 14px; }
+    .aip-stage { position: relative; padding: 18px 20px 18px 24px; border-radius: 18px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3px solid #d4af37; transition: transform 0.2s ease, border-color 0.2s ease; }
+    .aip-stage:hover { transform: translateX(3px); border-color: rgba(212, 175, 55, 0.36); border-left-color: #6ee787; }
+    .aip-stage-kicker { font: 600 0.72rem 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #e4c36d; }
+    .aip-stage h3 { margin: 5px 0 6px; font: 700 1.08rem 'Bricolage Grotesque', system-ui, sans-serif; color: #fbf7ee; }
+    .aip-stage p { margin: 0; color: #bccdc1; font-size: 0.92rem; line-height: 1.55; }
+
+    .aip-tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .aip-tech-card { background: linear-gradient(155deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(212, 175, 55, 0.22); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .aip-tech-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .aip-tech-ico { font-size: 1.55rem; }
+    .aip-roi { font: 600 0.7rem 'JetBrains Mono', ui-monospace, monospace; padding: 4px 10px; border-radius: 999px; background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(212, 175, 55, 0.42); color: #f3d789; }
+    .aip-tech-card h3 { margin: 2px 0 0; font: 700 1.02rem 'Bricolage Grotesque', system-ui, sans-serif; color: #fbf7ee; }
+    .aip-tech-card p { margin: 0; font-size: 0.86rem; color: #b4c6ba; line-height: 1.5; }
+    .aip-tech-benefit { margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.82rem; color: #8df08d; font-weight: 500; }
+
+    .aip-kit-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font: 500 0.84rem 'JetBrains Mono', ui-monospace, monospace; color: #e4c36d; }
+    .aip-kit-list { display: grid; gap: 10px; }
+    .aip-kit-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.09); cursor: pointer; }
+    .aip-kit-item.done { opacity: 0.62; border-color: rgba(110, 231, 135, 0.32); }
+    .aip-kit-item input { margin-top: 3px; accent-color: #d4af37; width: 17px; height: 17px; }
+    .aip-kit-item strong { display: block; color: #fbf7ee; font-size: 0.94rem; margin-bottom: 2px; }
+    .aip-kit-item small { color: #a9bbb0; font-size: 0.82rem; line-height: 1.45; }
+
+    .aip-concierge { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px; }
+    .aip-concierge-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .aip-concierge-head h2 { margin: 0; font: 700 1.25rem 'Bricolage Grotesque', system-ui, sans-serif; color: #fbf7ee; }
+    .aip-live-pill { font: 600 0.68rem 'JetBrains Mono', ui-monospace, monospace; padding: 4px 10px; border-radius: 999px; background: rgba(110, 231, 135, 0.14); border: 1px solid rgba(110, 231, 135, 0.4); color: #8df08d; }
+    .aip-chat-log { height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: rgba(4, 8, 6, 0.72); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .aip-msg { padding: 11px 14px; border-radius: 15px; font-size: 0.87rem; line-height: 1.5; max-width: 92%; }
+    .aip-msg.bot { align-self: flex-start; background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(212, 175, 55, 0.22); color: #e9f0eb; }
+    .aip-msg.user { align-self: flex-end; background: linear-gradient(135deg, rgba(235, 208, 130, 0.22), rgba(46, 155, 62, 0.26)); border: 1px solid rgba(235, 208, 130, 0.45); color: #fbf7ee; }
+    .aip-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .aip-chip { background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(212, 175, 55, 0.25); color: #e8dec5; border-radius: 999px; padding: 6px 11px; font-size: 0.76rem; cursor: pointer; }
+    .aip-chat-form { display: flex; gap: 8px; }
+    .aip-chat-input { flex: 1; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(212, 175, 55, 0.28); border-radius: 999px; padding: 11px 16px; color: #fbf7ee; font: 400 0.88rem Inter, sans-serif; outline: none; }
+
+    @media (max-width: 980px) {
+      .aip-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .aip-grid { grid-template-columns: 1fr; }
+      .aip-concierge { position: static; }
+      .aip-tech-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-page="ai">
+<script src="/js/i18n.js?v=20261205b"></script>
+<script src="/js/shared-header.js?v=20261205b"></script>
+<script src="/js/crops-data.js?v=20261205b"></script>
+
+<div id="aiAgentPage" aria-label="CropSense Premium AI Crop Search">
+  <main class="aip-wrap">
+    <section class="aip-hero">
+      <div class="aip-hero-top">
+        <div class="aip-crop-id">
+          <div class="aip-emblem" id="aipEmblem"></div>
+          <div>
+            <div class="aip-kicker"><span class="aip-dot"></span><span>AI Crop Search · Complete Growing &amp; Planning Suite</span></div>
+            <h1 id="aipTitle">Executive Cultivation Plan: <span>Rice</span></h1>
+            <div class="aip-trace" id="aipTrace">✦ Ready · Grounded on your soil readings &amp; cropRF.pkl model</div>
+          </div>
+        </div>
+        <div class="aip-hero-tools">
+          <select id="aiPageCropSelect" class="aip-select" aria-label="Select crop for AI cultivation plan"></select>
+          <button id="aiPageVoiceBtn" class="aip-btn" type="button">🔊 Voice Briefing</button>
+          <button id="aiPagePrintBtn" class="aip-btn aip-btn-gold" type="button">📄 Export Plan</button>
+        </div>
+      </div>
+
+      <div class="aip-telemetry">
+        <div class="aip-stat"><small>RF Test Accuracy</small><strong>99.55%</strong><span>2,200 rows · 22 crops</span></div>
+        <div class="aip-stat"><small>5-Fold GridSearchCV</small><strong>99.60%</strong><span>100 trees · depth 10</span></div>
+        <div class="aip-stat"><small>Field N · P · K</small><strong id="aipStatNpk">90 · 42 · 43</strong><span>mg/kg live input</span></div>
+        <div class="aip-stat"><small>Soil pH</small><strong id="aipStatPh">6.5</strong><span id="aipStatPhNote">Balanced uptake</span></div>
+        <div class="aip-stat"><small>Rainfall &amp; Season</small><strong id="aipStatRain">202 mm</strong><span id="aipStatSeason">Kharif · 115–135 days</span></div>
+      </div>
+    </section>
+
+    <div class="aip-grid">
+      <section class="aip-card">
+        <div class="aip-tabs" role="tablist">
+          <button class="aip-tab active" type="button" data-aip-tab="plan">📋 Cultivation Blueprint</button>
+          <button class="aip-tab" type="button" data-aip-tab="tech">🚁 Modern Tech &amp; Benefits</button>
+          <button class="aip-tab" type="button" data-aip-tab="kit">🛒 Precision Input Kit</button>
+        </div>
+
+        <div class="aip-pane active" id="aipPanePlan">
+          <div class="aip-stage-list" id="aipStages"></div>
+        </div>
+
+        <div class="aip-pane" id="aipPaneTech">
+          <div class="aip-tech-grid" id="aipTechGrid"></div>
+        </div>
+
+        <div class="aip-pane" id="aipPaneKit">
+          <div class="aip-kit-bar"><span>Tailored Procurement Checklist (Ollama)</span><span id="aipKitCount">0 / 0 Ready</span></div>
+          <div class="aip-kit-list" id="aipKitList"></div>
+        </div>
+      </section>
+
+      <aside class="aip-card aip-concierge">
+        <div class="aip-concierge-head">
+          <h2>✦ AI Agronomy Concierge</h2>
+          <span class="aip-live-pill" id="aipModePill">CROPSENSE AI</span>
+        </div>
+        <div class="aip-chat-log" id="aipChatLog"></div>
+        <div class="aip-chips">
+          <button class="aip-chip" type="button" data-aip-q="What is the best irrigation and drip schedule for this crop?">💧 Irrigation &amp; drip</button>
+          <button class="aip-chip" type="button" data-aip-q="How should I balance my NPK fertilizer and soil pH?">🧪 NPK &amp; pH fix</button>
+          <button class="aip-chip" type="button" data-aip-q="Which modern farming tech gives the highest profit and reduces manual work?">🚁 High-ROI tech</button>
+          <button class="aip-chip" type="button" data-aip-q="How do I prevent pests and diseases with low chemical cost?">🛡️ Pest defense</button>
+          <button class="aip-chip" type="button" data-aip-q="When should I harvest and how do I get better market prices?">🌾 Harvest &amp; price</button>
+        </div>
+        <form class="aip-chat-form" id="aipChatForm">
+          <input class="aip-chat-input" id="aipChatInput" type="text" placeholder="Ask about irrigation, NPK fertilizer, drones, seeds, harvest…" autocomplete="off">
+          <button class="aip-btn aip-btn-gold" type="submit">Send</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const { FIELDS, CROP_GUIDE, TECH_LIBRARY, sym, profile } = window.CropSenseData;
+
+  const S = window.CropSenseShared.getFieldState();
+  const qpCrop = new URLSearchParams(window.location.search).get('crop');
+  let activeAiCrop = (qpCrop && CROP_GUIDE[qpCrop.toLowerCase()]) ? qpCrop.toLowerCase() : (S.crop && CROP_GUIDE[S.crop.toLowerCase()] ? S.crop.toLowerCase() : 'rice');
+  let activeAiPlanSpeech = '';
+  let activeAiTab = 'plan';
+  let workspaceSeq = 0;
+  let workspaceAbort = null;
+  const planCache = new Map();
+
+  function applyCropProfileToState(cropKey) {
+    const pr = typeof profile === 'function' ? profile(cropKey) : null;
+    if (!pr || pr.length < 7) return false;
+    S.N = Math.round(pr[0]);
+    S.P = Math.round(pr[1]);
+    S.K = Math.round(pr[2]);
+    S.ph = Number(Number(pr[3]).toFixed(2));
+    S.temperature = Number(Number(pr[4]).toFixed(2));
+    S.humidity = Number(Number(pr[5]).toFixed(2));
+    S.rainfall = Number(Number(pr[6]).toFixed(2));
+    return true;
+  }
+
+  if (qpCrop && CROP_GUIDE[qpCrop.toLowerCase()] && (!S.crop || S.crop.toLowerCase() !== activeAiCrop)) {
+    applyCropProfileToState(activeAiCrop);
+  }
+
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const SAFE_CAPS = { N: 250, P: 250, K: 300, ph: 14, temperature: 60, humidity: 100, rainfall: 500 };
+  const capMax = (id, rawMx) => (typeof rawMx === 'number' && Number.isFinite(rawMx)) ? rawMx : (SAFE_CAPS[id] || 250);
+
+  function updateFieldTelemetry() {
+    document.getElementById('aipStatNpk').textContent = `${Math.round(S.N)} · ${Math.round(S.P)} · ${Math.round(S.K)}`;
+    document.getElementById('aipStatPh').textContent = Number(S.ph).toFixed(1);
+    document.getElementById('aipStatPhNote').textContent = S.ph < 5.6 ? 'Acidic · Add lime' : S.ph > 7.8 ? 'Alkaline · Add gypsum' : 'Optimal uptake range';
+    document.getElementById('aipStatRain').textContent = `${Math.round(S.rainfall)} mm`;
+  }
+
+  function syncFieldStateBounds() {
+    FIELDS.forEach(([id, , , mn, mx]) => {
+      const hiCap = capMax(id, mx);
+      const raw = Number(S[id]);
+      S[id] = Number.isFinite(raw) ? Math.max(mn, Math.min(hiCap, raw)) : mn;
+    });
+    updateFieldTelemetry();
+  }
+
+  const aiPageCropSelect = document.getElementById('aiPageCropSelect');
+  const ALL_CROP_KEYS = Object.keys(CROP_GUIDE);
+
+  if (aiPageCropSelect) {
+    ALL_CROP_KEYS.forEach(k => {
+      const title = k.charAt(0).toUpperCase() + k.slice(1);
+      const opt = document.createElement('option');
+      opt.value = k; opt.textContent = title;
+      aiPageCropSelect.appendChild(opt);
+    });
+    aiPageCropSelect.addEventListener('change', e => {
+      renderPremiumAiPage(e.target.value, true);
+      if (window.CropSenseShared.logUserInput) {
+        window.CropSenseShared.logUserInput({ kind: 'crop_search', title: `Viewed Crop Plan: ${e.target.value}`, detail: `Selected ${e.target.value} in AI Crop Search · N:${Math.round(S.N)} P:${Math.round(S.P)} K:${Math.round(S.K)} pH:${Number(S.ph).toFixed(1)} Rain:${Math.round(S.rainfall)}mm`, crop: e.target.value });
+      }
+    });
+  }
+
+  function renderSectionItems(sec, data, cropKey) {
+    const items = Array.isArray(data && data.items) ? data.items : [];
+    const cropTitle = cropKey.charAt(0).toUpperCase() + cropKey.slice(1);
+    const srcTag = data && data.ollama_used && data.model ? `ollama:${data.model}` : 'cropsense-ai';
+    if (sec === 'plan') {
+      const el = document.getElementById('aipStages');
+      el.dataset.source = srcTag;
+      el.innerHTML = items.map(s =>
+        `<article class="aip-stage"><div class="aip-stage-kicker">${esc(s.kicker)}</div><h3>${esc(s.title)}</h3><p>${esc(s.detail)}</p></article>`
+      ).join('') || '<div class="aip-loading-box">No cultivation stages returned.</div>';
+    } else if (sec === 'tech') {
+      const el = document.getElementById('aipTechGrid');
+      el.dataset.source = srcTag;
+      el.innerHTML = items.map(t =>
+        `<article class="aip-tech-card"><div class="aip-tech-head"><span class="aip-tech-ico">${esc(t.icon || '🌾')}</span><span class="aip-roi">${esc(t.roi || 'Smart ROI')}</span></div><h3>${esc(t.title)}</h3><p>${esc(t.desc)}</p><div class="aip-tech-benefit">${esc(t.benefit || t.desc)}</div></article>`
+      ).join('') || '<div class="aip-loading-box">No technology items returned.</div>';
+    } else if (sec === 'kit') {
+      const kitListEl = document.getElementById('aipKitList');
+      kitListEl.dataset.source = srcTag;
+      const kitCountEl = document.getElementById('aipKitCount');
+      const updateKitCounter = () => {
+        const boxes = kitListEl.querySelectorAll('input[type="checkbox"]');
+        kitCountEl.textContent = `${Array.from(boxes).filter(b => b.checked).length} / ${boxes.length} Ready`;
+      };
+      kitListEl.innerHTML = items.map((it, idx) =>
+        `<label class="aip-kit-item" data-idx="${idx}"><input type="checkbox"><div><strong>${esc(it.title)}</strong><small>${esc(it.detail)}</small></div></label>`
+      ).join('') || '<div class="aip-loading-box">No input kit items returned.</div>';
+      kitListEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          cb.closest('.aip-kit-item').classList.toggle('done', cb.checked);
+          updateKitCounter();
+          const itemTitle = cb.closest('.aip-kit-item')?.querySelector('strong')?.textContent || 'Input Item';
+          if (window.CropSenseShared.logUserInput) {
+            window.CropSenseShared.logUserInput({
+              kind: 'kit_check',
+              title: `${cb.checked ? 'Checked' : 'Unchecked'} Kit: ${cropTitle}`,
+              detail: itemTitle,
+              crop: cropKey
+            });
+          }
+        });
+      });
+      updateKitCounter();
+    }
+  }
+
+  async function fetchPlanSection(cropKey, sec, langCode, signal) {
+    const sig = `${cropKey}|${sec}|${langCode}|${Math.round(S.N)}|${Math.round(S.P)}|${Math.round(S.K)}|${Number(S.ph).toFixed(1)}|${Math.round(S.temperature)}|${Math.round(S.humidity)}|${Math.round(S.rainfall)}`;
+    if (planCache.has(sig)) return planCache.get(sig);
+    const resp = await fetch('/api/ai-plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal,
+      body: JSON.stringify({
+        crop_name: cropKey,
+        section: sec,
+        lang: langCode,
+        N: Number(S.N) || 0,
+        P: Number(S.P) || 0,
+        K: Number(S.K) || 0,
+        ph: Number(S.ph) || 6.5,
+        temperature: Number(S.temperature) || 25,
+        humidity: Number(S.humidity) || 70,
+        rainfall: Number(S.rainfall) || 120
+      })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    planCache.set(sig, data);
+    return data;
+  }
+
+  async function loadOllamaWorkspace(cropKey, langCode) {
+    const seq = ++workspaceSeq;
+    if (workspaceAbort) {
+      try { workspaceAbort.abort(); } catch (_) {}
+    }
+    workspaceAbort = new AbortController();
+    const signal = workspaceAbort.signal;
+    const cropTitle = cropKey.charAt(0).toUpperCase() + cropKey.slice(1);
+    const traceEl = document.getElementById('aipTrace');
+    const waitHtml = msg => `<div class="aip-loading-box">✦ ${esc(msg)}</div>`;
+
+    const order = [activeAiTab, ...['plan', 'tech', 'kit'].filter(x => x !== activeAiTab)];
+    const loadingMessages = {
+      plan: `Ollama generating Cultivation Blueprint for ${cropTitle} (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, Rain:${Math.round(S.rainfall)}mm)…`,
+      tech: `Ollama generating Modern Tech & Benefits for ${cropTitle}…`,
+      kit: `Ollama generating Precision Input Kit for ${cropTitle}…`
+    };
+    const stagesEl = document.getElementById('aipStages');
+    const techEl = document.getElementById('aipTechGrid');
+    const kitEl = document.getElementById('aipKitList');
+    [stagesEl, techEl, kitEl].forEach(el => { if (el) delete el.dataset.source; });
+    stagesEl.innerHTML = waitHtml(loadingMessages.plan);
+    techEl.innerHTML = waitHtml(loadingMessages.tech);
+    kitEl.innerHTML = waitHtml(loadingMessages.kit);
+    if (traceEl) traceEl.textContent = `✦ Querying local Ollama model for ${cropTitle}…`;
+
+    for (const sec of order) {
+      if (seq !== workspaceSeq) return;
+      try {
+        const res = await fetchPlanSection(cropKey, sec, langCode, signal);
+        if (seq !== workspaceSeq) return;
+        renderSectionItems(sec, res, cropKey);
+        if (traceEl) {
+          const engLabel = res.ollama_used && res.model ? `Ollama (${res.model})` : 'CropSense Fallback';
+          traceEl.textContent = `✦ ${engLabel} generated ${cropTitle} plan · N:${Math.round(S.N)} P:${Math.round(S.P)} K:${Math.round(S.K)} pH:${Number(S.ph).toFixed(1)} Rain:${Math.round(S.rainfall)}mm`;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (seq !== workspaceSeq) return;
+        if (traceEl) traceEl.textContent = `⚠ Could not load ${sec} section (${err.message}).`;
+      }
+    }
+  }
+
+  function renderPremiumAiPage(cropKey, useCropProfile = false) {
+    const crop = (cropKey && CROP_GUIDE[cropKey]) ? cropKey : (activeAiCrop || 'rice');
+    activeAiCrop = crop;
+    if (useCropProfile) applyCropProfileToState(crop);
+    syncFieldStateBounds();
+    window.CropSenseShared.saveFieldState({ ...S, crop });
+    if (aiPageCropSelect) aiPageCropSelect.value = crop;
+
+    const guide = CROP_GUIDE[crop] || CROP_GUIDE.rice;
+    const cropTitle = crop.charAt(0).toUpperCase() + crop.slice(1);
+
+    const L = (window.CropSenseShared && window.CropSenseShared.getLang && window.CropSenseShared.getLang()) || 'en';
+    const cropDisp = (window.CropSenseI18n && L !== 'en') ? window.CropSenseI18n.translateCrop(crop, L) : cropTitle;
+    if (aiPageCropSelect) {
+      Array.from(aiPageCropSelect.options).forEach(opt => {
+        const k = opt.value;
+        const base = k.charAt(0).toUpperCase() + k.slice(1);
+        opt.textContent = (window.CropSenseI18n && L !== 'en') ? window.CropSenseI18n.translateCrop(k, L) : base;
+      });
+    }
+
+    document.getElementById('aipEmblem').innerHTML = sym(crop, 52);
+    document.getElementById('aipTitle').innerHTML = L === 'te'
+      ? `సమగ్ర సాగు ప్రణాళిక: <span>${cropDisp}</span>`
+      : L === 'hi'
+      ? `कार्यकारी खेती योजना: <span>${cropDisp}</span>`
+      : `Executive Cultivation Plan: <span>${cropTitle}</span>`;
+    document.getElementById('aipStatNpk').textContent = `${Math.round(S.N)} · ${Math.round(S.P)} · ${Math.round(S.K)}`;
+    document.getElementById('aipStatPh').textContent = Number(S.ph).toFixed(1);
+    document.getElementById('aipStatPhNote').textContent = S.ph < 5.6 ? 'Acidic · Add lime' : S.ph > 7.8 ? 'Alkaline · Add gypsum' : 'Optimal uptake range';
+    document.getElementById('aipStatRain').textContent = `${Math.round(S.rainfall)} mm`;
+    document.getElementById('aipStatSeason').textContent = `${guide.season} · ${guide.dur}`;
+
+    activeAiPlanSpeech = `Executive cultivation briefing for ${cropTitle}. Field Nitrogen ${Math.round(S.N)}, Phosphorus ${Math.round(S.P)}, Potassium ${Math.round(S.K)}, pH ${Number(S.ph).toFixed(1)}, rainfall ${Math.round(S.rainfall)} millimeters. Generating plan with local Ollama AI.`;
+
+    const welcomeTxt = L === 'te'
+      ? `<b>${cropDisp}</b> కోసం మీ పొలం విలువలను (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, వర్షం:${Math.round(S.rainfall)} mm) స్థానిక Ollama AI ద్వారా విశ్లేషిస్తున్నాము.`
+      : L === 'hi'
+      ? `<b>${cropDisp}</b> के लिए आपके खेत के मान (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, वर्षा:${Math.round(S.rainfall)} mm) का स्थानीय Ollama AI द्वारा विश्लेषण तैयार है।`
+      : `Welcome to your Ollama AI workspace for <b>${cropTitle}</b> (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, Rain:${Math.round(S.rainfall)} mm). Ask anything below or switch crop above to regenerate all 3 Ollama panels.`;
+    document.getElementById('aipChatLog').innerHTML = `<div class="aip-msg bot"><strong>✦ CropSense AI:</strong> ${welcomeTxt}</div>`;
+
+    loadOllamaWorkspace(crop, L);
+  }
+
+  document.querySelectorAll('.aip-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.aip-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const t = btn.dataset.aipTab;
+      activeAiTab = t;
+      document.getElementById('aipPanePlan').classList.toggle('active', t === 'plan');
+      document.getElementById('aipPaneTech').classList.toggle('active', t === 'tech');
+      document.getElementById('aipPaneKit').classList.toggle('active', t === 'kit');
+    });
+  });
+
+  // Agronomy Q&A Engine + Optional Live Gemini 2.5 Flash
+  const CROP_ALIASES = { 'kidney beans': 'kidneybeans', 'pigeon peas': 'pigeonpeas', 'moth beans': 'mothbeans', 'mung bean': 'mungbean', 'black gram': 'blackgram', 'musk melon': 'muskmelon', 'water melon': 'watermelon' };
+  function detectMentionedCrop(qLower) {
+    for (const [alias, key] of Object.entries(CROP_ALIASES)) if (qLower.includes(alias)) return key;
+    for (const key of ALL_CROP_KEYS) if (new RegExp('\\b' + key + '\\b', 'i').test(qLower)) return key;
+    return null;
+  }
+  function answerAiQuestion(qText) {
+    const q = (qText || '').toLowerCase().trim();
+    const crop = detectMentionedCrop(q) || activeAiCrop || 'rice';
+    const guide = CROP_GUIDE[crop] || CROP_GUIDE.rice;
+    const techs = TECH_LIBRARY[guide.techKey] || TECH_LIBRARY.row;
+    const cropTitle = crop.charAt(0).toUpperCase() + crop.slice(1);
+    const pr = profile(crop);
+    const dN = pr ? Math.round(S.N - pr[0]) : 0, dP = pr ? Math.round(S.P - pr[1]) : 0, dK = pr ? Math.round(S.K - pr[2]) : 0;
+
+    if (/^(hi|hello|hey|namaste|namaskaram|help)\b/.test(q) || /నమస్కారం|नमस्ते/.test(q)) return `Hello! I'm analyzing <b>${cropTitle}</b> for your live field (N:${Math.round(S.N)}, P:${Math.round(S.P)}, K:${Math.round(S.K)}, pH:${Number(S.ph).toFixed(1)}, Rain:${Math.round(S.rainfall)} mm). Ask about fertilizer kg/ha doses, irrigation, seeds, pests, or harvest timing.`;
+    if (/seed|sow|plant|spac|variet|nurser|విత్తన|बीज/.test(q)) return `For <b>${cropTitle}</b> (${guide.season}), use <b>${guide.seed}</b> at <b>${guide.space}</b> spacing. Treat seeds with Trichoderma viride or Rhizobium/PSB bio-inoculant before sowing.`;
+    if (/water|irrigat|rain|drip|sprinkler|drought|drain|నీరు|నీటి|సిंचाई|सिंचाई|पानी/.test(q)) return `For <b>${cropTitle}</b>, use <b>${guide.irr}</b>. Pairing this with <b>${techs[0].title}</b> (${techs[0].roi}) saves 25–50% water and prevents root stress.`;
+    if (/fertil|npk|nitrogen|phosph|potass|urea|dap|mop|ph|lime|gypsum|soil|ఎరువు|खाद/.test(q)) {
+      const phFix = S.ph < 5.6 ? `pH (${Number(S.ph).toFixed(1)}) is acidic — apply 1.5–2 t/ha lime.` : S.ph > 7.8 ? `pH (${Number(S.ph).toFixed(1)}) is alkaline — apply gypsum + organic compost.` : `pH (${Number(S.ph).toFixed(1)}) is well-balanced.`;
+      return `Soil delta for <b>${cropTitle}</b>: N (${dN >= 0 ? '+' : ''}${dN}), P (${dP >= 0 ? '+' : ''}${dP}), K (${dK >= 0 ? '+' : ''}${dK}). ${phFix}`;
+    }
+    if (/tech|drone|sensor|modern|machine|roi|డ్రోన్|तकनीक/.test(q)) return `Top modern tech for <b>${cropTitle}</b>:<br>• <b>${techs[0].title}</b> (${techs[0].roi}) — ${techs[0].benefit}<br>• <b>${techs[1].title}</b> (${techs[1].roi}) — ${techs[1].benefit}`;
+    if (/pest|disease|insect|fung|spray|protect|తెగులు|పురుగు|कीट/.test(q)) return `For <b>${cropTitle}</b>, follow IPM: <b>${guide.pest}</b>.`;
+    if (/harvest|time|days|duration|yield|market|price|కోత|कटाई/.test(q)) return `<b>${cropTitle}</b> matures in <b>${guide.dur}</b> (${guide.season}). Harvest cue: <b>${guide.harv}</b>.`;
+    return `For <b>${cropTitle}</b> (${guide.season}, ${guide.dur}): sow <b>${guide.seed}</b> at ${guide.space}, irrigate with <b>${guide.irr}</b>, protect via <b>${guide.pest}</b>, and use <b>${techs[0].title}</b> (${techs[0].roi}).`;
+  }
+
+  function recordAiActivity(cropName, question, answer) {
+    try {
+      if (window.CropSenseShared.logUserInput) {
+        const plainAns = String(answer || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        window.CropSenseShared.logUserInput({
+          kind: 'ai_question',
+          title: `AI Question (${cropName})`,
+          detail: `Q: ${question} — A: ${plainAns.slice(0, 110)}${plainAns.length > 110 ? '…' : ''}`,
+          crop: cropName
+        });
+      }
+    } catch (e) {}
+  }
+
+  async function refreshOllamaBadge() {
+    const pill = document.getElementById('aipModePill');
+    if (!pill) return;
+    try {
+      const st = await (await fetch('/api/ai-status', { cache: 'no-store' })).json();
+      if (st && st.running && st.active_model) {
+        pill.textContent = `OLLAMA · ${st.active_model}`;
+        pill.title = `Local Ollama model running (${(st.models || []).join(', ')})`;
+        return;
+      }
+    } catch (e) {}
+    pill.textContent = 'CROPSENSE AI';
+  }
+  refreshOllamaBadge();
+
+  async function submitPremiumAiQ(text) {
+    const clean = (text || '').trim(); if (!clean) return;
+    const log = document.getElementById('aipChatLog');
+    const langNow = (window.CropSenseShared && window.CropSenseShared.getLang && window.CropSenseShared.getLang()) || 'en';
+    const u = document.createElement('div'); u.className = 'aip-msg user'; u.textContent = clean; log.appendChild(u);
+    const b = document.createElement('div'); b.className = 'aip-msg bot';
+    const loadingText = langNow === 'te' ? 'మీ పొలం & పంట వివరాలు విశ్లేషిస్తోంది…' : langNow === 'hi' ? 'आपके खेत व फ़सल का विश्लेषण हो रहा है…' : 'Generating local Ollama agronomy answer…';
+    b.innerHTML = `<strong>✦ AI Concierge:</strong> <em>${loadingText}</em>`;
+    log.appendChild(b);
+    log.scrollTop = log.scrollHeight;
+
+    try {
+      const auth = window.CropSenseShared.getAuth();
+      const headers = { 'Content-Type': 'application/json' };
+      if (auth && auth.token && !String(auth.token).startsWith('local-')) {
+        headers['Authorization'] = 'Bearer ' + auth.token;
+      }
+      const resp = await fetch('/api/ai-ask', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          crop_name: activeAiCrop || 'rice',
+          question: clean,
+          lang: langNow,
+          N: Number(S.N) || 0,
+          P: Number(S.P) || 0,
+          K: Number(S.K) || 0,
+          ph: Number(S.ph) || 6.5,
+          temperature: Number(S.temperature) || 25,
+          humidity: Number(S.humidity) || 70,
+          rainfall: Number(S.rainfall) || 120,
+          user_email: (auth && auth.user && auth.user.email) || null,
+          log_to_db: true
+        })
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      const ans = data.answer || answerAiQuestion(clean);
+      const botLabel = data.ollama_used && data.model ? `Ollama (${data.model})` : 'CropSense AI';
+      b.innerHTML = `<strong>✦ ${botLabel}:</strong> ` + ans;
+      recordAiActivity(data.crop_name || activeAiCrop || 'rice', clean, ans);
+    } catch (err) {
+      const fb = answerAiQuestion(clean);
+      b.innerHTML = '<strong>✦ CropSense AI:</strong> ' + fb;
+      recordAiActivity(activeAiCrop || 'rice', clean, fb);
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+
+  document.querySelectorAll('.aip-chip').forEach(c => c.addEventListener('click', () => submitPremiumAiQ(c.dataset.aipQ || c.textContent)));
+  document.getElementById('aipChatForm').addEventListener('submit', e => { e.preventDefault(); const inp = document.getElementById('aipChatInput'); submitPremiumAiQ(inp.value); inp.value = ''; });
+  document.getElementById('aiPagePrintBtn').addEventListener('click', () => window.print());
+  document.getElementById('aiPageVoiceBtn').addEventListener('click', () => {
+    if (window.speechSynthesis && activeAiPlanSpeech) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(activeAiPlanSpeech)); }
+  });
+
+  renderPremiumAiPage(activeAiCrop);
+  if (window.CropSenseData && window.CropSenseData.syncLiveCrops) {
+    window.CropSenseData.syncLiveCrops(true).then(() => {
+      const g = CROP_GUIDE[activeAiCrop] || {};
+      const st = document.getElementById('aipStatSeason');
+      if (st && g.season) st.textContent = `${g.season} · ${g.dur}`;
+    }).catch(() => {});
+  }
+  window.addEventListener('cs:langchange', () => {
+    renderPremiumAiPage(activeAiCrop);
+  });
+})();
+</script>
+</body>
+</html>

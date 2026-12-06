@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CROPSENSE // 3D SMART CROP INTELLIGENCE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="/css/shared.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #070b0f;
+      --sunset-gold: #f5a642;
+      --sunset-coral: #e86a38;
+      --emerald: #26c485;
+      --ivory: #f4f1ea;
+      --accent: #26c485;
+      --accent-glow: rgba(38, 196, 133, 0.28);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100%;
+      background-color: var(--bg-deep); color: var(--ivory);
+      font-family: 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif;
+      overflow-x: hidden;
+    }
+    .font-display { font-family: 'Barlow Condensed', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif; }
+    #webgl-container {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; overflow: hidden;
+      background: radial-gradient(circle at 38% 54%, #5c331c 0%, #101d28 55%, #060a0e 100%);
+    }
+    #webgl-container canvas { display: block; width: 100%; height: 100%; }
+    #grain-overlay {
+      position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0.045; mix-blend-mode: overlay;
+    }
+    #anamorphic-flare {
+      position: fixed; top: 38%; left: 0; width: 100vw; height: 4px; z-index: 3; pointer-events: none;
+      background: linear-gradient(90deg, transparent 0%, rgba(245,166,66,0.08) 20%, rgba(255,224,148,0.22) 38%, rgba(255,245,220,0.28) 46%, rgba(72,196,218,0.08) 72%, transparent 100%);
+      filter: blur(1.2px); mix-blend-mode: screen; transition: opacity 0.8s ease;
+    }
+    .cine-vignette {
+      position: fixed; inset: 0; z-index: 3; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 36% 48%, transparent 34%, rgba(5, 8, 12, 0.68) 100%),
+        linear-gradient(180deg, rgba(6, 10, 15, 0.52) 0%, transparent 16%, transparent 82%, rgba(5, 8, 12, 0.82) 100%);
+    }
+    .letterbox {
+      position: fixed; left: 0; right: 0; height: 9.5vh; max-height: 84px;
+      background: #030507; z-index: 40; pointer-events: none;
+      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.05s ease;
+    }
+    #lb-top { top: 0; transform: translateY(0); }
+    #lb-bottom { bottom: 0; transform: translateY(0); }
+    .lb-open #lb-top { transform: translateY(-108%); opacity: 0; }
+    .lb-open #lb-bottom { transform: translateY(108%); opacity: 0; }
+    #cutscene-caption {
+      position: fixed; bottom: 11.5vh; left: 50%; transform: translateX(-50%); z-index: 42;
+      pointer-events: none; transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    #cutscene-caption.caption-hidden { opacity: 0; transform: translate(-50%, 16px); }
+    #login-stage {
+      perspective: 1300px; opacity: 0; transform: translateX(58px) scale(0.96); pointer-events: none;
+      transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), transform 1.0s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #login-stage.revealed { opacity: 1; transform: translateX(0) scale(1); pointer-events: auto; }
+    .gta-card {
+      position: relative;
+      background: linear-gradient(160deg, rgba(10, 15, 20, 0.80) 0%, rgba(6, 10, 14, 0.92) 100%);
+      backdrop-filter: blur(22px) saturate(135%); -webkit-backdrop-filter: blur(22px) saturate(135%);
+      border-radius: 14px; border: 1px solid rgba(245, 166, 66, 0.30);
+      box-shadow: 0 32px 72px rgba(0,0,0,0.78), 0 0 0 1px rgba(38,196,133,0.14) inset, 0 0 46px var(--accent-glow);
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, border-color 0.35s ease, box-shadow 0.35s ease;
+      overflow: hidden;
+    }
+    .gta-card.admin-mode {
+      border-color: rgba(232, 106, 56, 0.46);
+      box-shadow: 0 32px 72px rgba(0,0,0,0.82), 0 0 0 1px rgba(245,166,66,0.16) inset, 0 0 48px rgba(232,106,56,0.26);
+    }
+    .gta-card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent 0%, #26c485 28%, #f5a642 72%, transparent 100%);
+      opacity: 0.92;
+    }
+    .gta-card.admin-mode::before {
+      background: linear-gradient(90deg, transparent 0%, #f5a642 28%, #e86a38 72%, transparent 100%);
+    }
+    .stagger { opacity: 0; transform: translateY(14px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    #login-stage.revealed .stagger { opacity: 1; transform: translateY(0); }
+    #login-stage.revealed .st-1 { transition-delay: 0.08s; }
+    #login-stage.revealed .st-2 { transition-delay: 0.16s; }
+    #login-stage.revealed .st-3 { transition-delay: 0.24s; }
+    #login-stage.revealed .st-4 { transition-delay: 0.32s; }
+    #login-stage.revealed .st-5 { transition-delay: 0.40s; }
+    .cine-input {
+      width: 100%; background: rgba(6, 10, 14, 0.78); border: 1px solid rgba(255, 255, 255, 0.13);
+      color: var(--ivory); padding: 0.74rem 1rem 0.74rem 2.65rem; font-size: 0.92rem; font-weight: 500;
+      border-radius: 9px; outline: none; transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+    }
+    .cine-input::placeholder { color: rgba(244, 241, 234, 0.34); }
+    .cine-input:focus { border-color: var(--accent); background: rgba(9, 15, 20, 0.94); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .cine-cta {
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, #1b9e6a 0%, #26c485 52%, #f5a642 135%);
+      color: #050c09; font-family: 'Barlow Condensed', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif;
+      font-weight: 800; letter-spacing: 0.15em; border-radius: 9px;
+      transition: transform 0.16s ease, filter 0.24s ease, box-shadow 0.24s ease;
+      box-shadow: 0 10px 28px rgba(38, 196, 133, 0.28);
+    }
+    .cine-cta.admin-cta {
+      background: linear-gradient(135deg, #d95d30 0%, #f5a642 62%, #fcd888 135%);
+      box-shadow: 0 10px 28px rgba(232, 106, 56, 0.30);
+    }
+    .cine-cta::after {
+      content: ""; position: absolute; top: 0; left: -120%; width: 70%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+      transform: skewX(-22deg); transition: left 0.55s ease;
+    }
+    .cine-cta:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .cine-cta:hover::after { left: 145%; }
+    .cine-cta:active { transform: translateY(1px) scale(0.985); }
+    .cine-check {
+      appearance: none; width: 17px; height: 17px; border-radius: 4px;
+      border: 1.5px solid rgba(245, 166, 66, 0.48); background: rgba(6, 10, 14, 0.85);
+      display: inline-grid; place-content: center; cursor: pointer; transition: all 0.18s ease;
+    }
+    .cine-check::before {
+      content: ""; width: 9px; height: 9px; transform: scale(0); transition: transform 0.15s ease-in-out;
+      background: var(--accent); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+    .cine-check:checked { border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+    .cine-check:checked::before { transform: scale(1); }
+    #farmer-hud-callout {
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.85s ease 0.25s, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+      pointer-events: none;
+    }
+    #farmer-hud-callout.visible { opacity: 1; transform: translateY(0); }
+    @keyframes radarSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .radar-spin { animation: radarSpin 2.8s linear infinite; }
+  </style>
+</head>
+<body data-page="login" style="padding-top: 58px;" class="min-h-screen flex flex-col justify-between relative selection:bg-amber-500/30 selection:text-amber-100">
+  <script src="/js/i18n.js?v=20261205b"></script>
+  <script src="/js/shared-header.js?v=20261205b"></script>
+
+  <!-- 2. REAL-TIME 3D WEBGL SCENE & POST OVERLAYS -->
+  <div id="webgl-container" aria-hidden="true"></div>
+  <div id="anamorphic-flare" aria-hidden="true"></div>
+  <div class="cine-vignette" aria-hidden="true"></div>
+  <canvas id="grain-overlay" aria-hidden="true"></canvas>
+
+  <div id="webgl-fallback" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-red-950/90 border border-red-400/50 text-red-100 px-4 py-2 rounded-lg text-xs font-medium shadow-2xl">
+    3D WebGL context unavailable on this device. Showing streamlined login interface.
+  </div>
+
+  <!-- 4. MAIN STAGE: LEFT 3D FARMER NAMASKARAM + RIGHT ROCKSTAR LOGIN CARD -->
+  <main class="relative z-20 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 lg:py-0 flex flex-col lg:flex-row items-center justify-between gap-6">
+    <section class="w-full lg:w-[48%] min-h-[240px] sm:min-h-[300px] lg:min-h-[540px] flex flex-col justify-end items-start pb-2 lg:pb-10">
+      <div id="farmer-hud-callout" class="visible max-w-sm bg-[#070b0f]/76 backdrop-blur-md border-l-2 border-amber-400 rounded-r-lg px-4 py-3 shadow-2xl pointer-events-auto">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 font-display text-xs font-bold tracking-[0.2em] text-amber-300 uppercase">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="namaskaram-badge">🙏 NAMASKARAM // TELANGANA</span>
+          </div>
+          <button id="namaskaram-btn" type="button" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-200 font-display text-[11px] font-bold tracking-[0.14em] uppercase cursor-pointer transition-all">
+            🙏 GREET
+          </button>
+        </div>
+        <p id="farmer-quote" class="text-xs sm:text-[13px] text-[#f4f1ea]/92 leading-relaxed mt-1.5">
+          “Namaskaram! Welcome to CropSense. Sign in right here to explore your soil &amp; 22-crop AI plan.”
+        </p>
+      </div>
+    </section>
+
+    <section id="login-stage" class="revealed w-full lg:w-[45%] max-w-[445px] mx-auto lg:mx-0 lg:ml-auto">
+      <div id="login-card" class="gta-card p-6 sm:p-7">
+        <div class="stagger st-1 flex items-center justify-between border-b border-white/10 pb-4 mb-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500/20 via-[#0d1814] to-amber-500/20 border border-amber-400/35 flex items-center justify-center shadow-lg shrink-0">
+              <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                <path d="M16 28V12" stroke="#26c485" stroke-width="2" stroke-linecap="round" />
+                <path d="M16 19C9.8 19 5.5 14.5 5.5 8C11.8 8 16 12.5 16 19Z" fill="rgba(38,196,133,0.2)" stroke="#26c485" stroke-width="1.8" />
+                <path d="M16 14.5C16 8.5 20.5 4 26.5 4C26.5 10.2 22 14.5 16 14.5Z" fill="rgba(245,166,66,0.22)" stroke="#f5a642" stroke-width="1.8" />
+                <circle cx="16" cy="12" r="2.2" fill="#f5a642" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="font-display text-3xl sm:text-[34px] font-extrabold tracking-[0.14em] leading-none text-transparent bg-clip-text bg-gradient-to-r from-[#f4f1ea] via-amber-100 to-amber-300 uppercase">
+                CROPSENSE
+              </h1>
+              <p id="brand-sub" class="font-display text-xs sm:text-[13px] font-semibold tracking-[0.22em] text-emerald-400/90 mt-0.5 uppercase">
+                SMART CROP INTELLIGENCE
+              </p>
+            </div>
+          </div>
+          <span id="role-badge" class="font-display text-[11px] font-bold tracking-[0.16em] px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 uppercase">
+            FARMER
+          </span>
+        </div>
+
+        <!-- Sign In / Create Account Mode Switcher -->
+        <div class="stagger st-2 grid grid-cols-2 gap-1.5 p-1 bg-black/50 border border-white/10 rounded-xl mb-3 font-display text-xs font-bold tracking-[0.16em] uppercase">
+          <button id="mode-signin" type="button" class="py-1.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/45 cursor-pointer transition-all">SIGN IN</button>
+          <button id="mode-signup" type="button" class="py-1.5 rounded-lg text-[#f4f1ea]/55 hover:text-white border border-transparent cursor-pointer transition-all">CREATE ACCOUNT</button>
+        </div>
+
+        <!-- Role Switcher Tabs: FARMER / ADMIN -->
+        <div class="stagger st-2 grid grid-cols-2 gap-1.5 p-1 bg-black/45 border border-white/10 rounded-xl mb-4 font-display text-sm font-bold tracking-[0.16em] uppercase">
+          <button id="tab-farmer" type="button" class="py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/45 transition-all cursor-pointer flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22V10" />
+              <path d="M12 14c-4 0-7-3-7-7 4 0 7 3 7 7z" />
+              <path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z" />
+            </svg>
+            <span id="tab-farmer-text">FARMER</span>
+          </button>
+
+          <button id="tab-admin" type="button" class="py-2 rounded-lg text-[#f4f1ea]/55 hover:text-amber-200 border border-transparent transition-all cursor-pointer flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z" />
+            </svg>
+            <span id="tab-admin-text">ADMIN</span>
+          </button>
+        </div>
+
+        <div id="status-banner" class="hidden mb-3.5 px-3.5 py-2.5 rounded-lg border text-xs font-medium flex flex-col gap-2">
+          <div class="flex items-center gap-2"><span id="status-dot" class="w-2 h-2 rounded-full shrink-0"></span><span id="status-text"></span></div>
+          <button id="demo-bypass-btn" type="button" class="hidden self-start px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-200 font-display text-[11px] font-bold tracking-[0.12em] uppercase cursor-pointer">Continue in Demo Mode (No MySQL) &rarr;</button>
+        </div>
+
+        <form id="login-form" class="space-y-3.5" novalidate>
+          <!-- Extra Name field shown in Create Account mode -->
+          <div id="signup-extra" class="hidden space-y-1.5">
+            <label for="inp-name" class="block font-display text-xs font-bold tracking-[0.16em] text-[#f4f1ea]/75 uppercase">FULL NAME</label>
+            <div class="relative">
+              <svg class="w-4 h-4 text-amber-300/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+              </svg>
+              <input id="inp-name" type="text" placeholder="Please enter your full name" class="cine-input" />
+            </div>
+          </div>
+
+          <div class="stagger st-3 space-y-1.5">
+            <label id="lbl-id" for="inp-id" class="block font-display text-xs font-bold tracking-[0.16em] text-[#f4f1ea]/75 uppercase"> EMAIL</label>
+            <div class="relative">
+              <svg class="w-4 h-4 text-amber-300/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <input id="inp-id" type="text" value="" placeholder="Enter Phone or Email" class="cine-input" autocomplete="username" required />
+            </div>
+          </div>
+
+          <div id="passkey-wrap" class="stagger st-4 space-y-1.5">
+            <label id="lbl-pass" for="inp-pass" class="block font-display text-xs font-bold tracking-[0.16em] text-[#f4f1ea]/75 uppercase">PASSWORD</label>
+            <div class="relative">
+              <svg class="w-4 h-4 text-amber-300/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <input id="inp-pass" type="password" value="" placeholder="Enter Password" class="cine-input pr-11" autocomplete="current-password" required />
+              <button id="toggle-eye" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-[#f4f1ea]/55 hover:text-amber-300 transition-colors p-1 cursor-pointer" aria-label="Toggle Password Visibility">
+                <svg id="eye-show" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg id="eye-hide" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="stagger st-5 pt-1">
+            <button id="cta-btn" type="submit" class="cine-cta w-full py-3.5 px-6 text-base sm:text-lg flex items-center justify-center gap-2.5 cursor-pointer uppercase">
+              <span id="cta-text">ENTER CROPSENSE</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                <path d="M5 12h14" />
+                <path d="M13 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <div class="stagger st-5 mt-4 pt-3 border-t border-white/10 flex items-center justify-between font-display text-[11px] font-semibold tracking-[0.16em] text-[#f4f1ea]/50 uppercase">
+          <span>MYSQL 8 + 22-CROP RANDOM FOREST</span>
+          <span class="text-emerald-400/85">PBKDF2 SECURED</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5. BOTTOM DIEGETIC FOOTER & COMPACT CONTROLS -->
+  <footer class="relative z-20 w-full px-4 sm:px-8 pb-4 pt-2 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+    <div class="flex items-center gap-2.5 flex-wrap font-display text-xs font-semibold tracking-[0.16em] text-[#f4f1ea]/70 uppercase">
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+      <span>HYDERABAD SECTOR // <span id="hud-db-status" class="text-emerald-400">MYSQL READY</span></span>
+      <span class="hidden sm:inline mx-1">•</span>
+      <span id="live-clock" class="hidden sm:inline font-mono text-amber-300/85">10:30:00</span>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <button id="replay-btn" type="button" class="hidden items-center gap-1.5 bg-[#070b0f]/78 hover:bg-white/10 backdrop-blur-md border border-amber-400/35 hover:border-amber-300 rounded-lg px-3 py-1.5 font-display text-xs font-bold tracking-[0.14em] text-amber-300 transition-all cursor-pointer shadow-xl uppercase">
+        <span id="replay-text">REPLAY</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 6. CINEMATIC LOGIN VERIFICATION & ACCESS GRANTED PORTAL OVERLAY -->
+  <div id="verify-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#04070a]/88 backdrop-blur-xl p-4 pt-20 overflow-y-auto">
+    <div id="verify-loading" class="w-full max-w-md gta-card p-7 text-center">
+      <div class="relative w-20 h-20 mx-auto mb-5">
+        <div class="absolute inset-0 rounded-full border-2 border-white/10"></div>
+        <div class="absolute inset-0 rounded-full border-t-2 border-r-2 border-amber-400 radar-spin"></div>
+        <div class="absolute inset-3 rounded-full border border-emerald-400/45 flex items-center justify-center">
+          <svg class="w-7 h-7 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 22V10" />
+            <path d="M12 14c-4 0-7-3-7-7 4 0 7 3 7 7z" />
+            <path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z" />
+          </svg>
+        </div>
+      </div>
+      <h2 id="verify-title" class="font-display text-2xl font-extrabold tracking-[0.16em] text-[#f4f1ea] uppercase">AUTHENTICATING OPERATOR...</h2>
+      <p id="verify-sub" class="font-display text-sm font-semibold tracking-[0.18em] text-amber-300 mt-1.5 uppercase">CONNECTING TO CROPSENSE MYSQL</p>
+      <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-5">
+        <div id="verify-bar" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-400 transition-all duration-300"></div>
+      </div>
+      <div class="mt-2.5 flex justify-between font-mono text-[11px] text-[#f4f1ea]/60">
+        <span>HYDERABAD SECTOR NODE</span>
+        <span id="verify-pct">0%</span>
+      </div>
+    </div>
+
+    <div id="verify-granted" class="hidden w-full max-w-2xl gta-card p-6 sm:p-8 my-auto">
+      <div class="flex items-start justify-between gap-4 border-b border-white/10 pb-4 mb-5">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 font-display text-xs font-bold tracking-[0.2em] uppercase mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="granted-db-badge">ACCESS GRANTED // MYSQL</span>
+          </div>
+          <h2 class="font-display text-3xl font-extrabold tracking-[0.12em] text-[#f4f1ea] uppercase leading-none">
+            CROPSENSE TELEMETRY READY
+          </h2>
+          <p id="granted-operator" class="font-display text-sm font-semibold tracking-[0.16em] text-amber-300 mt-1 uppercase">
+            FARMER SESSION
+          </p>
+        </div>
+        <div class="relative w-12 h-12 rounded-full border border-emerald-400/40 bg-emerald-950/50 shrink-0 overflow-hidden">
+          <div class="absolute inset-0 bg-[conic-gradient(from_0deg,rgba(38,196,133,0.5),transparent_55%)] radar-spin"></div>
+        </div>
+      </div>
+
+      <!-- Farmer Telemetry Preview -->
+      <div id="granted-farmer-box" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+        <div class="bg-black/45 border border-white/10 rounded-xl p-3.5">
+          <div class="font-display text-xs font-bold tracking-[0.16em] text-emerald-400 uppercase">SOIL NPK RATIO</div>
+          <div class="font-display text-2xl font-bold text-white mt-0.5">90 : 42 : 43</div>
+          <div class="text-[11px] text-[#f4f1ea]/65 mt-0.5">pH 6.7 • Red Loamy</div>
+        </div>
+        <div class="bg-black/45 border border-amber-400/25 rounded-xl p-3.5">
+          <div class="font-display text-xs font-bold tracking-[0.16em] text-amber-300 uppercase">TOP AI CROP</div>
+          <div class="font-display text-2xl font-bold text-amber-300 mt-0.5">PADDY / RICE</div>
+          <div class="text-[11px] text-amber-200/75 mt-0.5">99.55% RF Model</div>
+        </div>
+        <div class="bg-black/45 border border-white/10 rounded-xl p-3.5">
+          <div class="font-display text-xs font-bold tracking-[0.16em] text-emerald-400 uppercase">MICROCLIMATE</div>
+          <div class="font-display text-2xl font-bold text-emerald-300 mt-0.5">28°C • 62%</div>
+          <div class="text-[11px] text-[#f4f1ea]/65 mt-0.5">Optimal Irrigation</div>
+        </div>
+      </div>
+
+      <!-- Admin Quick Crop Status & Team Console (visible when role === 'admin') -->
+      <div id="granted-admin-box" class="hidden mb-5 space-y-3 bg-black/40 border border-amber-400/25 rounded-xl p-4">
+        <div class="font-display text-xs font-bold tracking-[0.18em] text-amber-300 uppercase">ADMIN OPERATIONS // MYSQL CROP STATUS &amp; TEAM</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="adm-crop-note" type="text" placeholder="Crop Status (e.g., Kharif Paddy Optimal)" class="bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+          <input id="adm-team-note" type="text" placeholder="Team Info (e.g., Team Alpha · Warangal)" class="bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span id="adm-save-msg" class="text-xs text-emerald-300"></span>
+          <button id="adm-save-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 font-display text-xs font-bold tracking-[0.16em] uppercase cursor-pointer">SAVE TO MYSQL</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5">
+<button id="ov-ai-btn" type="button" class="px-4 py-2.5 rounded-lg border border-amber-400/45 bg-amber-500/18 hover:bg-amber-500/30 text-amber-200 font-display text-sm font-bold tracking-[0.16em] uppercase transition-all cursor-pointer">✦ OPEN AI AGENT</button>
+        <button id="ov-enter-btn" type="button" class="cine-cta px-6 py-2.5 text-sm uppercase cursor-pointer">OPEN USER DASHBOARD →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const I18N = {
+        en: {
+          sub: 'SMART CROP INTELLIGENCE', farmer: 'FARMER', admin: 'ADMIN',
+          farmerIdLbl: 'FARMER PHONE / EMAIL', farmerIdPh: 'Enter Phone or Email',
+          adminIdLbl: 'DESIGNATED ADMIN EMAIL', adminIdPh: 'Enter Admin Email',
+          farmerPassLbl: 'PASSWORD', farmerPassPh: 'Enter Password', signupPassPh: 'Create Password (min 4 chars)',
+          adminPassLbl: 'ADMIN PASSKEY', adminPassPh: 'Enter Admin Passkey',
+          ctaFarmer: 'ENTER CROPSENSE', ctaAdmin: 'ACCESS ADMIN CONSOLE', ctaSignup: 'CREATE MYSQL ACCOUNT',
+          replay: 'REPLAY',
+          quote: '“Namaskaram! Welcome to CropSense. Sign in right here to explore your soil & 22-crop AI plan.”',
+          errId: 'Please enter a valid Phone, Farmer ID, or Admin Email.',
+          errPass: 'Password must be at least 4 characters.'
+        },
+        te: {
+          sub: 'స్మార్ట్ క్రాప్ ఇంటెలిజెన్స్', farmer: 'రైతు', admin: 'అడ్మిన్',
+          farmerIdLbl: 'రైతు ఫోన్ / ఇమెయిల్', farmerIdPh: 'ఫోన్ లేదా ఇమెయిల్ నమోదు చేయండి',
+          adminIdLbl: 'అడ్మిన్ ఇమెయిల్', adminIdPh: 'అడ్మిన్ ఇమెయిల్ నమోదు చేయండి',
+          farmerPassLbl: 'పాస్‌వర్డ్', farmerPassPh: 'పాస్‌వర్డ్ నమోదు చేయండి', signupPassPh: 'పాస్‌వర్డ్ సృష్టించండి (కనీసం 4 అక్షరాలు)',
+          adminPassLbl: 'అడ్మిన్ పాస్‌కీ', adminPassPh: 'అడ్మిన్ పాస్‌కీ నమోదు చేయండి',
+          ctaFarmer: 'క్రాప్‌సెన్స్‌లోకి ప్రవేశించండి', ctaAdmin: 'అడ్మిన్ కన్సోల్ తెరవండి', ctaSignup: 'ఖాతా సృష్టించండి',
+          replay: 'మళ్ళీ చూడండి',
+          quote: '“నమస్కారం! క్రాప్‌సెన్స్‌కు స్వాగతం. మీ పొలం & పంట ప్రణాళిక కోసం ఇక్కడ లాగిన్ చేయండి.”',
+          errId: 'దయచేసి సరైన ఫోన్, రైతు ఐడి లేదా ఇమెయిల్ నమోదు చేయండి.',
+          errPass: 'పాస్‌వర్డ్ కనీసం 4 అక్షరాలు ఉండాలి.'
+        },
+        hi: {
+          sub: 'स्मार्ट क्रॉप इंटेलिजेंस', farmer: 'किसान', admin: 'एडमिन',
+          farmerIdLbl: 'किसान फ़ोन / ईमेल', farmerIdPh: 'फ़ोन नंबर या ईमेल दर्ज करें',
+          adminIdLbl: 'एडमिन ईमेल', adminIdPh: 'एडमिन ईमेल दर्ज करें',
+          farmerPassLbl: 'पासवर्ड', farmerPassPh: 'पासवर्ड दर्ज करें', signupPassPh: 'पासवर्ड बनाएँ (कम से कम 4 अक्षर)',
+          adminPassLbl: 'एडमिन पासकी', adminPassPh: 'एडमिन पासकी दर्ज करें',
+          ctaFarmer: 'क्रॉपसेंस में प्रवेश करें', ctaAdmin: 'एडमिन कंसोल खोलें', ctaSignup: 'नया खाता बनाएँ',
+          replay: 'फिर देखें',
+          quote: '“नमस्कार! क्रॉपसेंस में आपका स्वागत है। अपनी मिट्टी और फ़सल योजना के लिए यहाँ साइन इन करें।”',
+          errId: 'कृपया सही फ़ोन, किसान आईडी या ईमेल दर्ज करें।',
+          errPass: 'पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।'
+        }
+      };
+
+      const audio = { toggle() { return false; }, playFootstep() {}, playTurnWhoosh() {}, playHover() {}, playClick() {}, playSuccess() {} };
+
+      function buildFilmGrain() {
+        const gc = document.getElementById('grain-overlay');
+        if (!gc) return;
+        const gctx = gc.getContext('2d'); gc.width = 256; gc.height = 256;
+        const img = gctx.createImageData(256, 256); const d = img.data;
+        for (let i = 0; i < d.length; i += 4) { const v = (Math.random() * 255) | 0; d[i] = v; d[i+1] = v; d[i+2] = v; d[i+3] = 255; }
+        gctx.putImageData(img, 0, 0); gc.style.width = '100vw'; gc.style.height = '100vh';
+      }
+
+      function createSoilTrackTextures() {
+        const size = 1024; const c = document.createElement('canvas'); c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#3b4a26'; ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 6500; i++) {
+          const x = Math.random() * size, y = Math.random() * size, r = 2 + Math.random() * 14;
+          if (Math.abs(x - size * 0.5) / (size * 0.5) > 0.12) {
+            ctx.fillStyle = Math.random() > 0.45 ? 'rgba(72,92,42,0.24)' : 'rgba(112,68,38,0.22)';
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        const trackW = size * 0.15;
+        const tg = ctx.createLinearGradient(size * 0.5 - trackW, 0, size * 0.5 + trackW, 0);
+        tg.addColorStop(0.0, 'rgba(112,68,38,0)'); tg.addColorStop(0.14, '#7d4a2a'); tg.addColorStop(0.32, '#9a5d36');
+        tg.addColorStop(0.50, '#87502e'); tg.addColorStop(0.68, '#9c5f37'); tg.addColorStop(0.86, '#7b4829'); tg.addColorStop(1.0, 'rgba(112,68,38,0)');
+        ctx.fillStyle = tg; ctx.fillRect(size * 0.5 - trackW, 0, trackW * 2, size);
+        ctx.fillStyle = 'rgba(54,29,16,0.46)';
+        ctx.fillRect(size * 0.5 - trackW * 0.46, 0, trackW * 0.16, size);
+        ctx.fillRect(size * 0.5 + trackW * 0.30, 0, trackW * 0.16, size);
+        for (let i = 0; i < 900; i++) {
+          ctx.fillStyle = 'rgba(132,114,54,0.32)';
+          ctx.fillRect(size * 0.5 + (Math.random() - 0.5) * trackW * 0.32, Math.random() * size, 2 + Math.random() * 4, 3 + Math.random() * 8);
+        }
+        for (let i = 0; i < 4500; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(215,162,112,0.22)' : 'rgba(42,22,12,0.28)';
+          ctx.fillRect(size * 0.5 + (Math.random() - 0.5) * trackW * 1.8, Math.random() * size, 2, 2);
+        }
+        const bc = document.createElement('canvas'); bc.width = 512; bc.height = 512;
+        const bctx = bc.getContext('2d'); bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 9000; i++) {
+          const v = 90 + Math.floor(Math.random() * 76); bctx.fillStyle = `rgb(${v},${v},${v})`;
+          bctx.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 4, 2 + Math.random() * 4);
+        }
+        const map = new THREE.CanvasTexture(c); map.encoding = THREE.sRGBEncoding;
+        map.wrapS = THREE.ClampToEdgeWrapping; map.wrapT = THREE.RepeatWrapping; map.repeat.set(1, 3); map.anisotropy = 8;
+        const bumpMap = new THREE.CanvasTexture(bc); bumpMap.wrapS = THREE.RepeatWrapping; bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(6, 12);
+        return { map, bumpMap };
+      }
+
+      function createLinenTexture() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256; const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ede5d4'; ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 3) { ctx.fillStyle = y % 6 === 0 ? 'rgba(190,178,158,0.22)' : 'rgba(255,252,244,0.22)'; ctx.fillRect(0, y, 256, 1); }
+        for (let x = 0; x < 256; x += 3) { ctx.fillStyle = x % 6 === 0 ? 'rgba(180,168,148,0.18)' : 'rgba(255,252,244,0.18)'; ctx.fillRect(x, 0, 1, 256); }
+        const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3);
+        return tex;
+      }
+
+      function createGamchaTexture() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256; const ctx = c.getContext('2d');
+        ctx.fillStyle = '#cc5524'; ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 256; i += 16) { ctx.fillStyle = 'rgba(245,166,66,0.25)'; ctx.fillRect(i, 0, 4, 256); ctx.fillRect(0, i, 256, 4); }
+        ctx.fillStyle = '#f5be52'; ctx.fillRect(10, 0, 12, 256); ctx.fillRect(234, 0, 12, 256);
+        ctx.fillStyle = '#f4f1ea'; ctx.fillRect(26, 0, 4, 256); ctx.fillRect(226, 0, 4, 256);
+        const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createWoodTexture() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256; const ctx = c.getContext('2d');
+        ctx.fillStyle = '#5c412c'; ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 140; i++) { ctx.fillStyle = Math.random() > 0.5 ? 'rgba(38,24,14,0.35)' : 'rgba(128,96,68,0.22)'; ctx.fillRect(Math.random() * 256, 0, 1 + Math.random() * 4, 256); }
+        const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createGlowSprite(innerColor, outerColor) {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128; const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+        g.addColorStop(0.0, innerColor); g.addColorStop(0.45, outerColor); g.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      const container = document.getElementById('webgl-container');
+      const loginStage = document.getElementById('login-stage');
+
+      let renderer, scene, camera, skyUniforms, cropUniforms, roleRimLight, farmerRig = null;
+      let palmFrondGroups = [], birds = [], pollenSystem = null, footDustPool = [], holoArcGroup = null, holoParticles = [];
+      const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+      const seq = { elapsed: 0, lastStepIdx: -1, turnSoundPlayed: false, act3Triggered: false, act4Triggered: false, finished: false };
+
+      function smoothstep(edge0, edge1, x) {
+        const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3 - 2 * t);
+      }
+
+      function initThreeScene() {
+        try {
+          if (typeof THREE === 'undefined') throw new Error('Three.js failed to load');
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+          renderer.outputEncoding = THREE.sRGBEncoding;
+          container.appendChild(renderer.domElement);
+
+          scene = new THREE.Scene();
+          scene.fog = new THREE.FogExp2(0xd68449, 0.0112);
+          camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 280);
+          camera.position.set(1.05, 1.85, 11.2);
+
+          buildSkyDome(); buildLighting(); buildFarmlandEnvironment(); buildInstancedCrops();
+          buildTreesAndLandmarks(); buildAtmosphericParticles();
+          farmerRig = buildArticulatedFarmer();
+          farmerRig.root.position.set(0, 0, 1.5);
+          farmerRig.root.rotation.y = 0.22;
+          scene.add(farmerRig.root);
+          return true;
+        } catch (err) {
+          console.error('WebGL Init Error:', err);
+          const fb = document.getElementById('webgl-fallback');
+          if (fb) fb.classList.remove('hidden');
+          skipIntro(true);
+          return false;
+        }
+      }
+
+      function buildSkyDome() {
+        skyUniforms = { uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(-0.48, 0.16, -0.86).normalize() } };
+        const skyMat = new THREE.ShaderMaterial({
+          side: THREE.BackSide, depthWrite: false, uniforms: skyUniforms,
+          vertexShader: `varying vec3 vWorldPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vWorldPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+          fragmentShader: `
+            uniform float uTime; uniform vec3 uSunDir; varying vec3 vWorldPos;
+            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float noise(vec2 p) {
+              vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+              return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+            }
+            float fbm(vec2 p) { float v = 0.0; float amp = 0.5; for (int i = 0; i < 4; i++) { v += amp * noise(p); p *= 2.04; amp *= 0.5; } return v; }
+            void main() {
+              vec3 dir = normalize(vWorldPos); float h = clamp(dir.y, 0.0, 1.0);
+              vec3 zenith = vec3(0.05, 0.13, 0.22); vec3 midSky = vec3(0.18, 0.34, 0.42);
+              vec3 warmBand = vec3(0.84, 0.38, 0.20); vec3 horizon = vec3(0.98, 0.68, 0.32);
+              vec3 col = mix(horizon, warmBand, smoothstep(0.0, 0.14, h));
+              col = mix(col, midSky, smoothstep(0.12, 0.38, h)); col = mix(col, zenith, smoothstep(0.35, 0.85, h));
+              float sunAmt = max(dot(dir, uSunDir), 0.0);
+              col += vec3(1.0, 0.68, 0.30) * pow(sunAmt, 7.0) * 0.52;
+              col += vec3(1.0, 0.90, 0.68) * pow(sunAmt, 85.0) * 0.85;
+              col += vec3(1.0, 0.97, 0.88) * smoothstep(0.9985, 0.9996, sunAmt) * 1.4;
+              if (dir.y > 0.02) {
+                vec2 uv = dir.xz / (dir.y + 0.22) * 1.15; uv.x += uTime * 0.012; float c = fbm(uv * 1.6);
+                float cloudMask = smoothstep(0.47, 0.76, c) * smoothstep(0.02, 0.22, dir.y) * (1.0 - smoothstep(0.55, 0.92, dir.y));
+                vec3 cloudLit = mix(vec3(0.98, 0.62, 0.32), vec3(1.0, 0.88, 0.62), pow(sunAmt, 2.0));
+                col = mix(col, mix(vec3(0.18, 0.22, 0.28), cloudLit, smoothstep(0.45, 0.85, c + sunAmt * 0.38)), cloudMask * 0.72);
+              }
+              gl_FragColor = vec4(col, 1.0);
+            }`
+        });
+        scene.add(new THREE.Mesh(new THREE.SphereGeometry(210, 32, 24), skyMat));
+      }
+
+      function buildLighting() {
+        scene.add(new THREE.HemisphereLight(0x88b4cc, 0x6e4327, 0.78));
+        const sunLight = new THREE.DirectionalLight(0xffb562, 2.35);
+        sunLight.position.set(-22, 11.5, -30); sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048; sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 75;
+        sunLight.shadow.camera.left = -16; sunLight.shadow.camera.right = 16;
+        sunLight.shadow.camera.top = 14; sunLight.shadow.camera.bottom = -14; sunLight.shadow.bias = -0.0006;
+        scene.add(sunLight);
+        const faceFill = new THREE.DirectionalLight(0xf6cfa4, 0.68); faceFill.position.set(6, 3.2, 9); scene.add(faceFill);
+        roleRimLight = new THREE.PointLight(0x26c485, 0.9, 10); roleRimLight.position.set(1.8, 1.7, 2.2); scene.add(roleRimLight);
+      }
+
+      function buildFarmlandEnvironment() {
+        const soilTex = createSoilTrackTextures(); const woodTex = createWoodTexture();
+        const groundGeo = new THREE.PlaneGeometry(160, 180, 64, 64); groundGeo.rotateX(-Math.PI / 2);
+        const pos = groundGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), z = pos.getZ(i), dist = Math.max(0, Math.abs(x) - 3.6);
+          pos.setY(i, Math.min(1, dist / 14) * (Math.sin(x * 0.08) * Math.cos(z * 0.06) * 0.65 + Math.sin(z * 0.14) * 0.18));
+        }
+        groundGeo.computeVertexNormals();
+        const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: soilTex.map, bumpMap: soilTex.bumpMap, bumpScale: 0.16, roughness: 0.94, metalness: 0.02 }));
+        ground.receiveShadow = true; scene.add(ground);
+
+        const bundMat = new THREE.MeshStandardMaterial({ color: 0x7b5c43, roughness: 0.95 });
+        [-3.25, 3.25].forEach((bx) => {
+          const bund = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.24, 96), bundMat);
+          bund.position.set(bx, 0.08, -22); bund.receiveShadow = true; bund.castShadow = true; scene.add(bund);
+        });
+        const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.92 });
+        const postGeo = new THREE.CylinderGeometry(0.055, 0.07, 1.15, 7);
+        for (let z = 14; z >= -36; z -= 3.6) {
+          const post = new THREE.Mesh(postGeo, woodMat);
+          post.position.set(-3.45 + (Math.random() - 0.5) * 0.08, 0.52, z); post.rotation.z = (Math.random() - 0.5) * 0.06;
+          post.castShadow = true; post.receiveShadow = true; scene.add(post);
+        }
+        [0.42, 0.84].forEach((ry) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 50), woodMat); rail.position.set(-3.45, ry, -11); rail.castShadow = true; scene.add(rail);
+        });
+        const pumpGroup = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.7, 3.6), new THREE.MeshStandardMaterial({ color: 0xd9cbb8, roughness: 0.92 }));
+        body.position.y = 1.35; body.castShadow = true; body.receiveShadow = true; pumpGroup.add(body);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.18, 4.2), new THREE.MeshStandardMaterial({ color: 0x6f402e, roughness: 0.78, metalness: 0.25 }));
+        roof.position.set(0, 2.82, 0); roof.rotation.z = 0.09; roof.castShadow = true; pumpGroup.add(roof);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.9, 0.12), new THREE.MeshStandardMaterial({ color: 0x2f5e6e, roughness: 0.75 }));
+        door.position.set(0.6, 0.95, 1.8); pumpGroup.add(door);
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x4b555c, metalness: 0.5, roughness: 0.5 }));
+        pipe.rotation.z = Math.PI / 2; pipe.position.set(2.6, 0.75, 0.4); pumpGroup.add(pipe);
+        pumpGroup.position.set(-14.5, 0, -24); pumpGroup.rotation.y = 0.32; scene.add(pumpGroup);
+      }
+
+      function buildInstancedCrops() {
+        cropUniforms = { uTime: { value: 0 } };
+        const bladeGeo = new THREE.PlaneGeometry(0.18, 1.05, 1, 4); bladeGeo.translate(0, 0.525, 0);
+        const c = document.createElement('canvas'); c.width = 64; c.height = 256; const ctx = c.getContext('2d');
+        [16, 32, 48].forEach((sx, idx) => {
+          const topY = 24 + idx * 14;
+          const grad = ctx.createLinearGradient(0, 256, 0, topY);
+          grad.addColorStop(0.0, '#1f4421'); grad.addColorStop(0.55, '#3b7432'); grad.addColorStop(0.82, '#9ea43d'); grad.addColorStop(1.0, '#eab958');
+          ctx.strokeStyle = grad; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.moveTo(sx, 256); ctx.quadraticCurveTo(sx + (idx - 1) * 8, 140, sx + (idx - 1) * 10, topY); ctx.stroke();
+          ctx.fillStyle = '#f2c363'; ctx.beginPath(); ctx.ellipse(sx + (idx - 1) * 10, topY, 5.5, 16, (idx - 1) * 0.2, 0, Math.PI * 2); ctx.fill();
+        });
+        const cropTex = new THREE.CanvasTexture(c); cropTex.encoding = THREE.sRGBEncoding;
+        const cropMat = new THREE.MeshLambertMaterial({ map: cropTex, alphaTest: 0.32, side: THREE.DoubleSide });
+        cropMat.onBeforeCompile = (shader) => {
+          shader.uniforms.uTime = cropUniforms.uTime;
+          shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+            #include <begin_vertex>
+            vec4 instWorld = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+            float bend = pow(max(0.0, position.y), 1.65);
+            float windWave = sin(uTime * 2.15 + instWorld.x * 0.45 + instWorld.z * 0.35) * 0.17 + sin(uTime * 3.8 + instWorld.x * 1.1) * 0.04;
+            transformed.x += windWave * bend; transformed.z += windWave * 0.45 * bend;
+          `);
+        };
+        const count = 2600; const instMesh = new THREE.InstancedMesh(bladeGeo, cropMat, count); const dummy = new THREE.Object3D();
+        for (let i = 0; i < count; i++) {
+          const side = i % 2 === 0 ? -1 : 1, row = Math.floor(Math.random() * 14);
+          const x = side * (3.75 + row * 1.15 + (Math.random() - 0.5) * 0.65), z = 14 - Math.random() * 62;
+          const dist = Math.max(0, Math.abs(x) - 3.6);
+          const groundY = Math.min(1, dist / 14) * (Math.sin(x * 0.08) * Math.cos(z * 0.06) * 0.65 + Math.sin(z * 0.14) * 0.18);
+          dummy.position.set(x, groundY - 0.05, z); dummy.rotation.y = Math.random() * Math.PI;
+          const sc = 0.78 + Math.random() * 0.55; dummy.scale.set(sc, sc * (0.85 + Math.random() * 0.35), sc);
+          dummy.updateMatrix(); instMesh.setMatrixAt(i, dummy.matrix);
+        }
+        instMesh.instanceMatrix.needsUpdate = true; scene.add(instMesh);
+      }
+
+      function buildTreesAndLandmarks() {
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x4f3827, roughness: 0.94 });
+        const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x2c4f24, roughness: 0.8, side: THREE.DoubleSide });
+        const neemLeafMat = new THREE.MeshStandardMaterial({ color: 0x244621, roughness: 0.88 });
+        function createPalm(x, z, scale) {
+          const g = new THREE.Group(); let curY = 0, curX = 0;
+          for (let i = 0; i < 6; i++) {
+            const segH = 1.25 * scale;
+            const seg = new THREE.Mesh(new THREE.CylinderGeometry((0.21 - i * 0.024) * scale, (0.24 - i * 0.025) * scale, segH, 7), woodMat);
+            seg.position.set(curX, curY + segH * 0.5, 0); seg.rotation.z = -0.05 * i; seg.castShadow = true; g.add(seg);
+            curY += segH * 0.96; curX += Math.sin(0.05 * i) * segH;
+          }
+          const crown = new THREE.Group(); crown.position.set(curX, curY, 0);
+          for (let f = 0; f < 9; f++) {
+            const frond = new THREE.Group(); frond.rotation.y = (f / 9) * Math.PI * 2;
+            const blade = new THREE.Mesh(new THREE.ConeGeometry(0.42 * scale, 3.2 * scale, 4), palmLeafMat);
+            blade.scale.set(1.0, 1.0, 0.14); blade.rotation.x = Math.PI * 0.62; blade.position.set(0, -0.25 * scale, 1.45 * scale);
+            frond.add(blade); crown.add(frond);
+          }
+          g.add(crown); palmFrondGroups.push({ group: crown, phase: Math.random() * Math.PI * 2 });
+          g.position.set(x, -0.1, z); g.rotation.y = Math.random() * Math.PI * 2; scene.add(g);
+        }
+        function createNeem(x, z, scale) {
+          const g = new THREE.Group();
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.34 * scale, 3.2 * scale, 8), woodMat);
+          trunk.position.y = 1.6 * scale; trunk.castShadow = true; g.add(trunk);
+          [[0,3.8,0,2.0],[-1.3,3.3,0.7,1.45],[1.4,3.4,-0.5,1.5],[0.3,4.4,0.8,1.35],[-0.6,3.5,-1.2,1.35]].forEach(([sx,sy,sz,sr]) => {
+            const c = new THREE.Mesh(new THREE.DodecahedronGeometry(sr * scale, 1), neemLeafMat);
+            c.position.set(sx * scale, sy * scale, sz * scale); c.castShadow = true; g.add(c);
+          });
+          g.position.set(x, -0.1, z); scene.add(g);
+        }
+        createPalm(-12, -16, 1.08); createPalm(-16, -28, 1.22); createPalm(13, -19, 1.12);
+        createPalm(18, -32, 1.25); createPalm(-7, -38, 1.15); createPalm(9, -42, 1.05);
+        createNeem(-18, -14, 1.05); createNeem(16, -12, 0.95); createNeem(22, -26, 1.18); createNeem(-24, -34, 1.25);
+
+        const polePositions = [];
+        for (let z = 10; z >= -46; z -= 14) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 7.6, 7), woodMat);
+          pole.position.set(7.4, 3.8, z); pole.castShadow = true; scene.add(pole);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 0.09), woodMat); arm.position.set(7.4, 7.1, z); scene.add(arm);
+          polePositions.push(new THREE.Vector3(7.4, 7.1, z));
+        }
+        const wireMat = new THREE.LineBasicMaterial({ color: 0x1e1c1a, transparent: true, opacity: 0.72 });
+        for (let i = 0; i < polePositions.length - 1; i++) {
+          [-0.6, 0.6].forEach((offset) => {
+            const p1 = polePositions[i].clone().add(new THREE.Vector3(offset, 0, 0));
+            const p2 = polePositions[i+1].clone().add(new THREE.Vector3(offset, 0, 0));
+            const mid = p1.clone().lerp(p2, 0.5); mid.y -= 0.75;
+            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(p1, mid, p2).getPoints(12)), wireMat));
+          });
+        }
+        const hillMat = new THREE.MeshStandardMaterial({ color: 0x3b2c2a, roughness: 1.0, flatShading: true });
+        for (let i = 0; i < 14; i++) {
+          const ang = -Math.PI * 0.92 + (i / 13) * Math.PI * 0.9, dist = 85 + (i % 3) * 18;
+          const hRadius = 18 + (i % 4) * 8, hHeight = 7 + (i % 3) * 5.5;
+          const hill = new THREE.Mesh(new THREE.ConeGeometry(hRadius, hHeight, 7), hillMat);
+          hill.position.set(Math.cos(ang) * dist, hHeight * 0.42 - 1, Math.sin(ang) * dist - 10); hill.scale.set(1.6, 1.0, 0.9); scene.add(hill);
+        }
+        const birdMat = new THREE.MeshBasicMaterial({ color: 0x1b1512, side: THREE.DoubleSide });
+        for (let i = 0; i < 8; i++) {
+          const bg = new THREE.Group(); const wingGeo = new THREE.PlaneGeometry(0.45, 0.14); wingGeo.translate(0.22, 0, 0);
+          const lWing = new THREE.Mesh(wingGeo, birdMat), rWing = new THREE.Mesh(wingGeo, birdMat); rWing.scale.x = -1;
+          bg.add(lWing, rWing); bg.position.set(-22 + Math.random() * 44, 9 + Math.random() * 7, -34 - Math.random() * 25); scene.add(bg);
+          birds.push({ group: bg, lWing, rWing, speed: 1.8 + Math.random() * 1.4, phase: Math.random() * Math.PI * 2 });
+        }
+      }
+
+      function buildAtmosphericParticles() {
+        const glowTex = createGlowSprite('rgba(255,228,152,0.95)', 'rgba(245,166,66,0.25)');
+        const pCount = 260, pPos = new Float32Array(pCount * 3);
+        for (let i = 0; i < pCount; i++) { pPos[i*3] = (Math.random() - 0.5) * 26; pPos[i*3+1] = 0.25 + Math.random() * 5.5; pPos[i*3+2] = 10 - Math.random() * 28; }
+        const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        pollenSystem = new THREE.Points(pGeo, new THREE.PointsMaterial({ map: glowTex, size: 0.11, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
+        scene.add(pollenSystem);
+
+        const dustTex = createGlowSprite('rgba(232,174,114,0.55)', 'rgba(182,118,68,0.16)');
+        for (let i = 0; i < 24; i++) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, opacity: 0, depthWrite: false }));
+          sp.scale.set(0.01, 0.01, 0.01); scene.add(sp);
+          footDustPool.push({ sprite: sp, vel: new THREE.Vector3(), life: 0 });
+        }
+      }
+
+      function spawnFootstepDust(x, z) {
+        let spawned = 0;
+        for (let i = 0; i < footDustPool.length && spawned < 4; i++) {
+          const d = footDustPool[i];
+          if (d.life <= 0) {
+            d.life = 1.0;
+            d.sprite.position.set(x + (Math.random() - 0.5) * 0.18, 0.08, z + (Math.random() - 0.5) * 0.18);
+            d.vel.set((Math.random() - 0.5) * 0.45, 0.28 + Math.random() * 0.32, (Math.random() - 0.5) * 0.45);
+            d.sprite.scale.set(0.28, 0.28, 0.28); spawned++;
+          }
+        }
+      }
+
+      function buildArticulatedFarmer() {
+        const linenTex = createLinenTexture(), gamchaTex = createGamchaTexture();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xa4653f, roughness: 0.62, metalness: 0.03 });
+        const skinDarkMat = new THREE.MeshStandardMaterial({ color: 0x8a5130, roughness: 0.68 });
+        const kurtaMat = new THREE.MeshStandardMaterial({ map: linenTex, color: 0xf2ead9, roughness: 0.84 });
+        const gamchaMat = new THREE.MeshStandardMaterial({ map: gamchaTex, roughness: 0.86, side: THREE.DoubleSide });
+        const trouserMat = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.90 });
+        const sandalMat = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.82 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x16110e, roughness: 0.85 });
+        const beardMat = new THREE.MeshStandardMaterial({ color: 0x1b1411, roughness: 0.92 });
+        const watchMat = new THREE.MeshStandardMaterial({ color: 0x141a20, roughness: 0.35, metalness: 0.7 });
+        const watchGlowMat = new THREE.MeshBasicMaterial({ color: 0x26c485 });
+
+        const root = new THREE.Group();
+        const pelvis = new THREE.Group(); pelvis.position.set(0, 0.96, 0); root.add(pelvis);
+        const hipMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.175, 0.18, 14), kurtaMat); hipMesh.castShadow = true; pelvis.add(hipMesh);
+        const hemMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.205, 0.26, 14), kurtaMat); hemMesh.position.y = -0.17; hemMesh.castShadow = true; pelvis.add(hemMesh);
+
+        const spine = new THREE.Group(); spine.position.set(0, 0.08, 0); pelvis.add(spine);
+        const chest = new THREE.Group(); chest.position.set(0, 0.24, 0); spine.add(chest);
+        const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.162, 0.48, 16), kurtaMat);
+        torsoMesh.scale.set(1.12, 1.0, 0.72); torsoMesh.position.y = 0.04; torsoMesh.castShadow = true; torsoMesh.receiveShadow = true; chest.add(torsoMesh);
+
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.095, 0.055, 14, 1, true), kurtaMat); collar.position.set(0, 0.28, 0.01); chest.add(collar);
+        const chestSkinV = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.13, 4), skinDarkMat); chestSkinV.rotation.x = Math.PI; chestSkinV.position.set(0, 0.21, 0.138); chest.add(chestSkinV);
+        [0.12, 0.04, -0.04].forEach((by) => { const btn = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 8), sandalMat); btn.position.set(0, by, 0.148); chest.add(btn); });
+
+        const gamchaShoulder = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.28), gamchaMat);
+        gamchaShoulder.position.set(0.155, 0.08, 0.01); gamchaShoulder.rotation.z = -0.14; gamchaShoulder.castShadow = true; chest.add(gamchaShoulder);
+        const gamchaTail = new THREE.Group(); gamchaTail.position.set(0.16, 0.22, -0.14);
+        const tailPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.48, 2, 6), gamchaMat); tailPlane.position.set(0, -0.24, 0); tailPlane.castShadow = true; gamchaTail.add(tailPlane); chest.add(gamchaTail);
+
+        const neck = new THREE.Group(); neck.position.set(0, 0.29, 0.0); chest.add(neck);
+        const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.12, 12), skinMat); neckMesh.position.y = 0.05; neckMesh.castShadow = true; neck.add(neckMesh);
+
+        const headGroup = new THREE.Group(); headGroup.position.set(0, 0.12, 0.01); neck.add(headGroup);
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.118, 20, 18), skinMat); cranium.scale.set(0.92, 1.12, 1.0); cranium.position.y = 0.085; cranium.castShadow = true; headGroup.add(cranium);
+        const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.062, 0.09, 14), skinMat); jaw.scale.set(0.96, 1.0, 0.94); jaw.position.set(0, 0.015, 0.018); headGroup.add(jaw);
+        const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.123, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat); hairTop.scale.set(0.95, 1.08, 1.03); hairTop.position.set(0, 0.098, -0.008); hairTop.castShadow = true; headGroup.add(hairTop);
+        const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 12), hairMat); hairBack.scale.set(0.92, 0.92, 0.85); hairBack.position.set(0, 0.075, -0.028); headGroup.add(hairBack);
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.052, 6), skinMat); nose.rotation.x = Math.PI * 0.12; nose.position.set(0, 0.068, 0.118); headGroup.add(nose);
+        [-0.105, 0.105].forEach((ex) => { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), skinMat); ear.scale.set(0.45, 1.3, 0.8); ear.position.set(ex, 0.075, -0.005); headGroup.add(ear); });
+        const beard = new THREE.Mesh(new THREE.SphereGeometry(0.096, 16, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), beardMat); beard.scale.set(0.98, 0.92, 1.04); beard.position.set(0, 0.042, 0.022); headGroup.add(beard);
+        const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.016, 0.022), beardMat); mustache.position.set(0, 0.036, 0.108); headGroup.add(mustache);
+
+        const eyeMatWhite = new THREE.MeshStandardMaterial({ color: 0xeae4dc, roughness: 0.25 });
+        const irisMat = new THREE.MeshStandardMaterial({ color: 0x22140c, roughness: 0.15 });
+        const catchMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
+        const eyelids = [], eyeBalls = [];
+        [-0.038, 0.038].forEach((ex) => {
+          const es = new THREE.Group(); es.position.set(ex, 0.092, 0.098);
+          const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.0155, 10, 10), eyeMatWhite); sclera.scale.set(1.1, 0.85, 0.7); es.add(sclera);
+          const iris = new THREE.Mesh(new THREE.SphereGeometry(0.0082, 8, 8), irisMat); iris.position.set(0, 0, 0.0085); es.add(iris);
+          const cl = new THREE.Mesh(new THREE.SphereGeometry(0.0025, 6, 6), catchMat); cl.position.set(-0.003, 0.003, 0.0155); es.add(cl);
+          const lid = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), skinDarkMat); lid.scale.set(1.14, 0.92, 0.82); lid.rotation.x = -0.75; es.add(lid);
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.009, 0.014), beardMat); brow.position.set(0, 0.022, 0.008); brow.rotation.z = ex < 0 ? 0.08 : -0.08; es.add(brow);
+          headGroup.add(es); eyelids.push(lid); eyeBalls.push(iris);
+        });
+
+        function createArm(side) {
+          const shoulder = new THREE.Group(); shoulder.position.set(side * 0.255, 0.22, 0); chest.add(shoulder);
+          const uArm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.052, 0.28, 12), kurtaMat); uArm.position.y = -0.14; uArm.castShadow = true; shoulder.add(uArm);
+          const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.012, 8, 14), kurtaMat); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.27; shoulder.add(cuff);
+          const elbow = new THREE.Group(); elbow.position.set(0, -0.28, 0); shoulder.add(elbow);
+          const fArm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.036, 0.27, 12), skinMat); fArm.position.y = -0.135; fArm.castShadow = true; elbow.add(fArm);
+          if (side === 1) {
+            const wb = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.038, 12), watchMat); wb.position.y = -0.225; elbow.add(wb);
+            const wd = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.032, 0.014), watchGlowMat); wd.position.set(0, -0.225, 0.038); elbow.add(wd);
+          }
+          const hand = new THREE.Group(); hand.position.set(0, -0.28, 0); elbow.add(hand);
+          const palm = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.088, 0.028), skinMat); palm.position.y = -0.042; palm.castShadow = true; hand.add(palm);
+          for (let f = 0; f < 4; f++) { const fi = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0065, 0.068, 6), skinMat); fi.position.set(-0.024 + f * 0.016, -0.112, 0); hand.add(fi); }
+          const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.008, 0.052, 6), skinMat); thumb.position.set(-side * 0.044, -0.048, 0.012); thumb.rotation.z = side * 0.55; hand.add(thumb);
+          return { shoulder, elbow, hand };
+        }
+        const rightArm = createArm(-1), leftArm = createArm(1);
+
+        function createLeg(side) {
+          const hip = new THREE.Group(); hip.position.set(side * 0.105, -0.04, 0); pelvis.add(hip);
+          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.44, 12), trouserMat); thigh.position.y = -0.22; thigh.castShadow = true; hip.add(thigh);
+          const knee = new THREE.Group(); knee.position.set(0, -0.44, 0); hip.add(knee);
+          const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.048, 0.44, 12), trouserMat); shin.position.y = -0.22; shin.castShadow = true; knee.add(shin);
+          const ankle = new THREE.Group(); ankle.position.set(0, -0.44, 0); knee.add(ankle);
+          const fs = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.045, 0.19), skinDarkMat); fs.position.set(0, -0.02, 0.05); ankle.add(fs);
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.022, 0.22), sandalMat); sole.position.set(0, -0.045, 0.05); sole.castShadow = true; ankle.add(sole);
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.018, 0.04), sandalMat); strap.position.set(0, -0.002, 0.075); ankle.add(strap);
+          return { hip, knee, ankle };
+        }
+        const rightLeg = createLeg(-1), leftLeg = createLeg(1);
+        root.position.set(0, 0, 7.5); root.rotation.y = Math.PI;
+        return { root, pelvis, spine, chest, neck, headGroup, gamchaTail, eyelids, eyeBalls, rightArm, leftArm, rightLeg, leftLeg };
+      }
+
+      function buildHolographicSignalArc() {
+        holoArcGroup = new THREE.Group();
+        const glowTex = createGlowSprite('rgba(165,255,214,0.95)', 'rgba(245,166,66,0.35)');
+        for (let i = 0; i < 16; i++) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+          sp.scale.set(0.09, 0.09, 0.09); holoArcGroup.add(sp);
+          holoParticles.push({ sprite: sp, u: i / 16 });
+        }
+        scene.add(holoArcGroup);
+      }
+
+      const camPosTarget = new THREE.Vector3(), camLookTarget = new THREE.Vector3(), currentLook = new THREE.Vector3(0, 1.32, 6.0);
+
+      let namaskaramTimer = 0;
+      function triggerNamaskaram() {
+        namaskaramTimer = 0;
+        audio.playClick();
+      }
+      const namaskaramBtn = document.getElementById('namaskaram-btn');
+      if (namaskaramBtn) namaskaramBtn.addEventListener('click', triggerNamaskaram);
+
+      function updateChoreography(dt, elapsedTime) {
+        if (!camera || !farmerRig) return;
+        const r = farmerRig;
+        namaskaramTimer += dt;
+        const nt = namaskaramTimer;
+
+        // Standing gracefully on the left third facing the user
+        r.root.position.set(0, 0, 1.5);
+        r.root.rotation.y = 0.22 + Math.sin(elapsedTime * 0.45) * 0.025;
+
+        // Natural breathing & breeze on gamcha tail
+        const breathe = Math.sin(elapsedTime * 1.65) * 0.011;
+        r.pelvis.position.y = 0.96 + breathe;
+        r.gamchaTail.rotation.x = 0.22 + Math.sin(elapsedTime * 3.4) * 0.13;
+        r.gamchaTail.rotation.z = Math.sin(elapsedTime * 2.2) * 0.10;
+
+        // Natural eyelid blinking
+        const blinkCycle = elapsedTime % 4.2;
+        const blinkAmt = (blinkCycle > 4.02 && blinkCycle < 4.18)
+          ? Math.sin(((blinkCycle - 4.02) / 0.16) * Math.PI) : 0;
+        r.eyelids.forEach((lid) => { lid.rotation.x = -0.75 + blinkAmt * 0.72; });
+
+        // Legs standing steady & relaxed
+        r.leftLeg.hip.rotation.x = 0.03; r.leftLeg.knee.rotation.x = 0.04; r.leftLeg.ankle.rotation.x = -0.02;
+        r.rightLeg.hip.rotation.x = -0.03; r.rightLeg.knee.rotation.x = 0.04; r.rightLeg.ankle.rotation.x = 0.02;
+
+        // NAMASKARAM HAND MOVEMENT (Exact IK-verified Anjali Mudra: palms flush at chest, fingertips up)
+        // Cycles naturally every 9.5s (raise -> bow -> hold -> gentle lower -> raise) or instantly on GREET click
+        const cycleT = nt % 9.5;
+        const raiseUp = smoothstep(0.25, 1.55, cycleT);
+        const relaxDown = smoothstep(7.4, 8.7, cycleT);
+        const p = raiseUp * (1.0 - relaxDown);
+
+        const bowP = smoothstep(1.35, 2.20, cycleT) * (1.0 - smoothstep(3.15, 4.15, cycleT));
+        const pulse = Math.sin(elapsedTime * 2.2) * 0.025 * p;
+
+        // Subtle respectful forward bow in spine & chest
+        r.spine.rotation.x = 0.07 * bowP;
+        r.chest.rotation.x = 0.045 * bowP;
+
+        // Head bows respectfully during Namaskaram, then meets viewer's eyes
+        const lookYaw = (mouse.x - 0.35) * 0.28 * (1 - bowP * 0.85);
+        const lookPitch = (mouse.y - 0.48) * 0.14 * (1 - bowP * 0.85);
+        r.headGroup.rotation.x = lookPitch + 0.26 * bowP + Math.sin(elapsedTime * 1.1) * 0.015;
+        r.headGroup.rotation.y = lookYaw;
+        r.eyeBalls.forEach((iris) => {
+          iris.position.x = (mouse.x - 0.35) * 0.004;
+          iris.position.y = -(mouse.y - 0.48) * 0.0025 - 0.002 * bowP;
+        });
+
+        // Verified Exact Kinematic Angles (Three.js XYZ order):
+        // Left Arm (+1):  shoulder=(-0.600, -0.100, +0.050), elbow=(-1.600, 0, -1.000), hand=(-1.600, +0.400, +1.000)
+        // Right Arm (-1): shoulder=(-0.600, +0.100, -0.050), elbow=(-1.600, 0, +1.000), hand=(-1.600, -0.400, -1.000)
+        r.leftArm.shoulder.rotation.x = (-0.06) * (1 - p) + (-0.600 - 0.06 * bowP + pulse) * p;
+        r.leftArm.shoulder.rotation.y = (-0.100) * p;
+        r.leftArm.shoulder.rotation.z = (0.08) * (1 - p) + (0.050) * p;
+        r.leftArm.elbow.rotation.x = (-0.14) * (1 - p) + (-1.600 - 0.05 * bowP) * p;
+        r.leftArm.elbow.rotation.y = 0;
+        r.leftArm.elbow.rotation.z = (-1.000) * p;
+        r.leftArm.hand.rotation.x = (-1.600) * p;
+        r.leftArm.hand.rotation.y = (0.400) * p;
+        r.leftArm.hand.rotation.z = (1.000) * p;
+
+        r.rightArm.shoulder.rotation.x = (-0.06) * (1 - p) + (-0.600 - 0.06 * bowP + pulse) * p;
+        r.rightArm.shoulder.rotation.y = (0.100) * p;
+        r.rightArm.shoulder.rotation.z = (-0.08) * (1 - p) + (-0.050) * p;
+        r.rightArm.elbow.rotation.x = (-0.14) * (1 - p) + (-1.600 - 0.05 * bowP) * p;
+        r.rightArm.elbow.rotation.y = 0;
+        r.rightArm.elbow.rotation.z = (1.000) * p;
+        r.rightArm.hand.rotation.x = (-1.600) * p;
+        r.rightArm.hand.rotation.y = (-0.400) * p;
+        r.rightArm.hand.rotation.z = (-1.000) * p;
+
+        // Medium close-up framing farmer on LEFT THIRD & Login Card on RIGHT
+        const isDesktop = window.innerWidth >= 1024;
+        const px = (mouse.x - 0.5) * 2;
+        const py = (mouse.y - 0.5) * 2;
+        const finalPos = isDesktop
+          ? new THREE.Vector3(0.68 + px * 0.14, 1.49 - py * 0.07, 3.22)
+          : new THREE.Vector3(0.08 + px * 0.08, 1.46 - py * 0.05, 3.85);
+        const finalLook = isDesktop
+          ? new THREE.Vector3(0.56 + px * 0.06, 1.39 - py * 0.04, 1.50)
+          : new THREE.Vector3(0.02, 1.24, 1.50);
+
+        camera.position.lerp(finalPos, Math.min(1, dt * 4.5));
+        currentLook.lerp(finalLook, Math.min(1, dt * 4.8));
+        camera.lookAt(currentLook);
+      }
+
+      let lastTime = performance.now(); const startTime = lastTime;
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) * 0.001); lastTime = now;
+        const t = (now - startTime) * 0.001;
+        mouse.x += (mouse.tx - mouse.x) * 0.06; mouse.y += (mouse.ty - mouse.y) * 0.06;
+        if (skyUniforms) skyUniforms.uTime.value = t;
+        if (cropUniforms) cropUniforms.uTime.value = t;
+        palmFrondGroups.forEach((p) => { p.group.rotation.z = Math.sin(t * 1.4 + p.phase) * 0.065; p.group.rotation.x = Math.cos(t * 1.1 + p.phase) * 0.04; });
+        birds.forEach((b) => { b.group.position.x += b.speed * dt; if (b.group.position.x > 30) b.group.position.x = -30; const flap = Math.sin(t * 8.5 + b.phase) * 0.55; b.lWing.rotation.z = flap; b.rWing.rotation.z = -flap; });
+        if (pollenSystem) {
+          const pArr = pollenSystem.geometry.attributes.position.array;
+          for (let i = 0; i < pArr.length; i += 3) { pArr[i] += 0.18 * dt; pArr[i+1] += Math.sin(t * 0.9 + i) * 0.06 * dt; if (pArr[i] > 13) pArr[i] = -13; }
+          pollenSystem.geometry.attributes.position.needsUpdate = true;
+        }
+        for (let i = 0; i < footDustPool.length; i++) {
+          const d = footDustPool[i];
+          if (d.life > 0) { d.life -= dt * 1.15; d.sprite.position.addScaledVector(d.vel, dt); const sc = 0.28 + (1 - Math.max(0, d.life)) * 0.65; d.sprite.scale.set(sc, sc, sc); d.sprite.material.opacity = Math.max(0, d.life) * 0.45; }
+        }
+        updateChoreography(dt, t);
+        if (renderer && scene && camera) renderer.render(scene, camera);
+      }
+
+      function resetIntro() {
+        seq.act4Triggered = true; seq.finished = true;
+        if (loginStage) loginStage.classList.add('revealed');
+        if (camera) { camera.position.set(0.68, 1.49, 3.22); currentLook.set(0.56, 1.39, 1.50); }
+      }
+      function skipIntro() { resetIntro(); }
+
+      // Multi-page Navigation & Shared Auth Persistence
+      const rawNextParam = new URLSearchParams(window.location.search).get('next') || '';
+      const nextTarget = /^\/(crop-recommendation|ai-crop-search|dashboard|admin|admin-ml|admin-api|admin-crops)(\?[a-zA-Z0-9_=&%.-]*)?$/i.test(rawNextParam)
+        ? rawNextParam
+        : '';
+
+      function postNav(action, extra) {
+        if (action === 'authenticated' && extra && extra.session) {
+          if (window.CropSenseShared) window.CropSenseShared.setAuth(extra.session);
+          else { try { localStorage.setItem('cs_auth_session', JSON.stringify(extra.session)); } catch (_) {} }
+          return;
+        }
+        if (action === 'dashboard') {
+          if (nextTarget) { window.location.href = nextTarget; return; }
+          const authNow = window.CropSenseShared && window.CropSenseShared.getAuth ? window.CropSenseShared.getAuth() : activeSession;
+          const isAdm = authNow && authNow.user && String(authNow.user.role || '').toLowerCase() === 'admin';
+          window.location.href = isAdm ? '/admin' : '/dashboard';
+          return;
+        }
+        if (action === 'admin') { window.location.href = '/admin'; return; }
+        if (action === 'cropsense') { window.location.href = '/crop-recommendation'; return; }
+        if (action === 'ai') { window.location.href = '/ai-crop-search'; return; }
+        if (action === 'home') { window.location.href = '/'; }
+      }
+      const _bh = document.getElementById('back-home-btn'); if (_bh) _bh.addEventListener('click', () => { audio.playClick(); postNav('home'); });
+      const _gc = document.getElementById('go-cropsense-btn'); if (_gc) _gc.addEventListener('click', () => { audio.playClick(); postNav('cropsense'); });
+
+      const loginCard = document.getElementById('login-card');
+      window.addEventListener('mousemove', (e) => {
+        mouse.tx = e.clientX / window.innerWidth; mouse.ty = e.clientY / window.innerHeight;
+        if (seq.act4Triggered && window.innerWidth >= 1024) {
+          loginCard.style.transform = `rotateX(${((0.5 - mouse.ty) * 4.5).toFixed(2)}deg) rotateY(${((mouse.tx - 0.5) * 6.0).toFixed(2)}deg)`;
+        }
+      });
+      window.addEventListener('mouseleave', () => { mouse.tx = 0.5; mouse.ty = 0.5; loginCard.style.transform = 'rotateX(0deg) rotateY(0deg)'; });
+
+      let lang = (window.CropSenseShared && window.CropSenseShared.getLang()) || 'en', role = 'farmer', authMode = 'signin', activeSession = null;
+      const tabFarmer = document.getElementById('tab-farmer'), tabAdmin = document.getElementById('tab-admin');
+      const modeSignin = document.getElementById('mode-signin'), modeSignup = document.getElementById('mode-signup');
+      const signupExtra = document.getElementById('signup-extra');
+      const roleBadge = document.getElementById('role-badge'), ctaBtn = document.getElementById('cta-btn'), ctaText = document.getElementById('cta-text');
+      const inpId = document.getElementById('inp-id'), inpPass = document.getElementById('inp-pass'), inpName = document.getElementById('inp-name');
+      const passkeyWrap = document.getElementById('passkey-wrap');
+      const statusBanner = document.getElementById('status-banner'), statusDot = document.getElementById('status-dot'), statusText = document.getElementById('status-text');
+
+      function loadLocalDb() {
+        const seed = {
+          users: [
+            { id: 1, full_name: 'Demo Farmer', email: 'farmer@cropsense.in', pass: 'farmer123', role: 'farmer', region: 'Telangana, India' },
+            { id: 2, full_name: 'Telangana Farmer', email: '+91 98480 22410', pass: 'CROPSENSE2026', role: 'farmer', region: 'Hyderabad, Telangana' }
+          ],
+          crop_statuses: [], teams: []
+        };
+        try {
+          const raw = localStorage.getItem('cs_mysql_db_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.users)) {
+              parsed.users = parsed.users.filter(u => String(u.role || '').toLowerCase() !== 'admin');
+              localStorage.setItem('cs_mysql_db_v1', JSON.stringify(parsed));
+            }
+            return parsed;
+          }
+          localStorage.setItem('cs_mysql_db_v1', JSON.stringify(seed));
+        } catch (_) {}
+        return seed;
+      }
+      function saveLocalDb(db) { try { localStorage.setItem('cs_mysql_db_v1', JSON.stringify(db)); } catch (_) {} }
+
+      function syncUI() {
+        if (authMode === 'signup') role = 'farmer';
+        const d = I18N[lang], isAdmin = role === 'admin', isSignup = authMode === 'signup';
+        document.getElementById('brand-sub').textContent = d.sub;
+        document.getElementById('tab-farmer-text').textContent = d.farmer;
+        document.getElementById('tab-admin-text').textContent = d.admin;
+        document.getElementById('lbl-id').textContent = isAdmin ? d.adminIdLbl : d.farmerIdLbl;
+        inpId.placeholder = isAdmin ? d.adminIdPh : d.farmerIdPh;
+        document.getElementById('lbl-pass').textContent = isAdmin ? d.adminPassLbl : d.farmerPassLbl;
+        inpPass.placeholder = isSignup ? d.signupPassPh : (isAdmin ? d.adminPassPh : d.farmerPassPh);
+        if (passkeyWrap) passkeyWrap.classList.remove('hidden');
+        inpPass.required = true;
+        inpPass.autocomplete = isSignup ? 'new-password' : 'current-password';
+        const fq = document.getElementById('farmer-quote');
+        if (fq) fq.textContent = d.quote;
+        ctaText.textContent = isSignup ? d.ctaSignup : (isAdmin ? d.ctaAdmin : d.ctaFarmer);
+        roleBadge.textContent = isAdmin ? d.admin : d.farmer;
+        signupExtra.classList.toggle('hidden', !isSignup);
+
+        document.documentElement.style.setProperty('--accent', isAdmin ? '#f5a642' : '#26c485');
+        document.documentElement.style.setProperty('--accent-glow', isAdmin ? 'rgba(232,106,56,0.28)' : 'rgba(38,196,133,0.28)');
+        if (roleRimLight) roleRimLight.color.setHex(isAdmin ? 0xf5a642 : 0x26c485);
+        loginCard.classList.toggle('admin-mode', isAdmin);
+        ctaBtn.classList.toggle('admin-cta', isAdmin);
+
+        tabAdmin.disabled = isSignup;
+        tabAdmin.title = isSignup ? 'Admin registration is disabled. Sign in with designated Admin account.' : '';
+        if (isSignup) {
+          tabFarmer.className = 'py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/45 transition-all cursor-pointer flex items-center justify-center gap-2';
+          tabAdmin.className = 'py-2 rounded-lg text-[#f4f1ea]/30 border border-transparent opacity-45 cursor-not-allowed flex items-center justify-center gap-2';
+          roleBadge.className = 'font-display text-[11px] font-bold tracking-[0.16em] px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 uppercase';
+        } else if (isAdmin) {
+          tabAdmin.className = 'py-2 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/50 transition-all cursor-pointer flex items-center justify-center gap-2';
+          tabFarmer.className = 'py-2 rounded-lg text-[#f4f1ea]/55 hover:text-emerald-200 border border-transparent transition-all cursor-pointer flex items-center justify-center gap-2';
+          roleBadge.className = 'font-display text-[11px] font-bold tracking-[0.16em] px-2.5 py-1 rounded-md bg-amber-500/18 border border-amber-400/45 text-amber-300 uppercase';
+        } else {
+          tabFarmer.className = 'py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/45 transition-all cursor-pointer flex items-center justify-center gap-2';
+          tabAdmin.className = 'py-2 rounded-lg text-[#f4f1ea]/55 hover:text-amber-200 border border-transparent transition-all cursor-pointer flex items-center justify-center gap-2';
+          roleBadge.className = 'font-display text-[11px] font-bold tracking-[0.16em] px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 uppercase';
+        }
+        modeSignin.className = !isSignup
+          ? 'py-1.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/45 cursor-pointer transition-all'
+          : 'py-1.5 rounded-lg text-[#f4f1ea]/55 hover:text-white border border-transparent cursor-pointer transition-all';
+        modeSignup.className = isSignup
+          ? 'py-1.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/45 cursor-pointer transition-all'
+          : 'py-1.5 rounded-lg text-[#f4f1ea]/55 hover:text-white border border-transparent cursor-pointer transition-all';
+      }
+
+      modeSignin.addEventListener('click', () => { authMode = 'signin'; audio.playClick(); syncUI(); });
+      modeSignup.addEventListener('click', () => {
+        authMode = 'signup';
+        role = 'farmer';
+        audio.playClick();
+        syncUI();
+      });
+
+      window.addEventListener('cs:langchange', (e) => {
+        lang = (e && e.detail && e.detail.lang) || 'en';
+        audio.playClick();
+        syncUI();
+      });
+
+      tabFarmer.addEventListener('click', () => {
+        role = 'farmer';
+        inpPass.value = '';
+        audio.playClick(); syncUI();
+      });
+      tabAdmin.addEventListener('click', () => {
+        if (authMode === 'signup') return;
+        role = 'admin';
+        inpPass.value = '';
+        audio.playClick(); syncUI();
+        inpId.focus();
+      });
+
+      const eyeShow = document.getElementById('eye-show'), eyeHide = document.getElementById('eye-hide');
+      document.getElementById('toggle-eye').addEventListener('click', () => {
+        const isPw = inpPass.type === 'password'; inpPass.type = isPw ? 'text' : 'password';
+        eyeShow.classList.toggle('hidden', isPw); eyeHide.classList.toggle('hidden', !isPw);
+      });
+
+      const verifyOverlay = document.getElementById('verify-overlay'), verifyLoading = document.getElementById('verify-loading'), verifyGranted = document.getElementById('verify-granted');
+      const verifyTitle = document.getElementById('verify-title'), verifySub = document.getElementById('verify-sub'), verifyBar = document.getElementById('verify-bar'), verifyPct = document.getElementById('verify-pct');
+      const grantedOp = document.getElementById('granted-operator'), grantedDbBadge = document.getElementById('granted-db-badge');
+
+      function showError(msg, allowDemo) {
+        statusBanner.className = 'mb-3.5 px-3.5 py-2.5 rounded-lg border border-red-500/45 bg-red-950/60 text-red-200 text-xs font-medium flex flex-col gap-2';
+        statusDot.className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
+        statusText.textContent = msg;
+        const demoBtn = document.getElementById('demo-bypass-btn');
+        if (demoBtn) demoBtn.classList.toggle('hidden', !allowDemo);
+      }
+
+      const demoBypassBtn = document.getElementById('demo-bypass-btn');
+      if (demoBypassBtn) {
+        demoBypassBtn.addEventListener('click', () => {
+          const idVal = inpId.value.trim() || 'farmer@cropsense.in';
+          activeSession = { user: { id: 0, full_name: idVal.split('@')[0], email: idVal, role: 'farmer', region: 'Hyderabad, Telangana' }, token: 'local-demo', dbMode: 'local' };
+          postNav('authenticated', { session: activeSession });
+          postNav('dashboard');
+        });
+      }
+
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const d = I18N[lang], idVal = inpId.value.trim(), pwVal = inpPass.value.trim(), nameVal = (inpName.value || '').trim();
+        if (idVal.length < 4) { showError(d.errId); return; }
+        if (pwVal.length < 4) { showError(d.errPass); return; }
+        if (authMode === 'signup' && role === 'admin') { showError('Admin registration is disabled. Only the designated administrator account can sign in.'); return; }
+        if (authMode === 'signup' && nameVal.length < 2) { showError('Please enter your full name to create an account.'); return; }
+
+        statusBanner.classList.add('hidden');
+        verifyOverlay.classList.remove('hidden'); verifyOverlay.classList.add('flex');
+        verifyLoading.classList.remove('hidden'); verifyGranted.classList.add('hidden');
+        verifyBar.style.width = '20%'; verifyPct.textContent = '20%';
+        verifyTitle.textContent = 'AUTHENTICATING OPERATOR...';
+        verifySub.textContent = 'CONNECTING TO CROPSENSE MYSQL';
+
+        const apiBase = (/^https?:/.test(window.location.origin) ? window.location.origin : 'http://127.0.0.1:8000').replace(/\/+$/, '');
+        let dbMode = 'local', userObj = null, token = '';
+
+        try {
+          const endpoint = authMode === 'signup' ? '/api/auth/register' : '/api/auth/login';
+          const payload = authMode === 'signup'
+            ? { full_name: nameVal, email: idVal, password: pwVal, role: 'farmer', region: 'Hyderabad, Telangana', preferred_lang: lang }
+            : { email: idVal, password: pwVal, role };
+          const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 15000);
+          const resp = await fetch(apiBase + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal });
+          clearTimeout(tm);
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            verifyOverlay.classList.add('hidden'); verifyOverlay.classList.remove('flex');
+            const detail = Array.isArray(data.detail)
+              ? data.detail.map(x => (x && x.msg) ? x.msg : String(x)).join(' ')
+              : (data.detail || 'Authentication failed.');
+            showError(detail, resp.status === 503 && role !== 'admin');
+            return;
+          }
+          dbMode = data.db_mode || 'mysql'; userObj = data.user; token = data.token;
+        } catch (_) {
+          if (role === 'admin') {
+            verifyOverlay.classList.add('hidden'); verifyOverlay.classList.remove('flex');
+            showError('Admin sign-in requires the live MySQL backend server on http://127.0.0.1:8000.');
+            return;
+          }
+          // Local farmer preview fallback when MySQL backend is offline
+          const db = loadLocalDb();
+          if (authMode === 'signup') {
+            if (db.users.some(u => u.email.toLowerCase() === idVal.toLowerCase())) {
+              verifyOverlay.classList.add('hidden'); verifyOverlay.classList.remove('flex');
+              showError('Account already exists. Switch to Sign In.'); return;
+            }
+            userObj = { id: Date.now(), full_name: nameVal, email: idVal, pass: pwVal, role: 'farmer', region: 'Hyderabad, Telangana' };
+            db.users.push(userObj); saveLocalDb(db); token = 'local-' + userObj.id;
+          } else {
+            const found = db.users.find(u => u.email.toLowerCase() === idVal.toLowerCase());
+            if (!found || (found.pass && found.pass !== pwVal)) {
+              verifyOverlay.classList.add('hidden'); verifyOverlay.classList.remove('flex');
+              showError('Invalid phone/email or password, or MySQL backend offline.'); return;
+            }
+            userObj = found;
+            token = 'local-' + userObj.id;
+          }
+          userObj = { id: userObj.id, full_name: userObj.full_name, email: userObj.email, role: userObj.role, region: userObj.region };
+        }
+
+        activeSession = { user: userObj, token, dbMode };
+        postNav('authenticated', { session: activeSession });
+
+        setTimeout(() => { verifyBar.style.width = '68%'; verifyPct.textContent = '68%'; verifyTitle.textContent = 'LOADING 22-CROP ML ENGINE...'; verifySub.textContent = 'INITIALIZING RANDOM FOREST MODEL'; audio.playHover(); }, 320);
+        setTimeout(() => { verifyBar.style.width = '100%'; verifyPct.textContent = '100%'; verifyTitle.textContent = 'SYNCING SOIL NPK & WEATHER...'; verifySub.textContent = 'HYDERABAD SECTOR LIVE TELEMETRY'; audio.playHover(); }, 760);
+        setTimeout(() => {
+          verifyLoading.classList.add('hidden'); verifyGranted.classList.remove('hidden');
+          const tag = role === 'admin' ? 'ADMIN CONSOLE' : 'FARMER SESSION';
+          grantedOp.textContent = `${tag} // ${(userObj.full_name || idVal).toUpperCase()}`;
+          grantedDbBadge.textContent = dbMode === 'mysql' ? 'ACCESS GRANTED // MYSQL 8.0 LIVE' : dbMode === 'cloud-sqlite' ? 'ACCESS GRANTED // VERCEL CLOUD DB' : 'ACCESS GRANTED // DEMO PREVIEW';
+          document.getElementById('hud-db-status').textContent = dbMode === 'mysql' ? 'MYSQL 8 LIVE' : dbMode === 'cloud-sqlite' ? 'CLOUD DB LIVE' : 'DEMO PREVIEW';
+          document.getElementById('granted-admin-box').classList.toggle('hidden', role !== 'admin');
+          const ovEnterBtn = document.getElementById('ov-enter-btn');
+          if (ovEnterBtn) {
+            ovEnterBtn.textContent = nextTarget.startsWith('/crop-recommendation')
+              ? 'OPEN CROP RECOMMENDATION →'
+              : nextTarget.startsWith('/ai-crop-search')
+                ? 'OPEN AI CROP SEARCH →'
+                : role === 'admin'
+                  ? 'OPEN ADMIN CONSOLE →'
+                  : 'OPEN USER DASHBOARD →';
+          }
+          audio.playSuccess();
+          const autoDashTimer = setTimeout(() => { postNav('dashboard'); }, 1100);
+          ['adm-crop-note', 'adm-team-note', 'adm-save-btn', 'ov-ai-btn'].forEach(eid => {
+            const el = document.getElementById(eid);
+            if (el) el.addEventListener('focus', () => clearTimeout(autoDashTimer), { once: true });
+          });
+        }, 1250);
+      });
+
+      document.getElementById('adm-save-btn').addEventListener('click', async () => {
+        const cn = document.getElementById('adm-crop-note').value.trim();
+        const tn = document.getElementById('adm-team-note').value.trim();
+        const msg = document.getElementById('adm-save-msg');
+        if (!cn && !tn) { msg.textContent = 'Enter a crop status or team note first.'; return; }
+        const apiBase = (/^https?:/.test(window.location.origin) ? window.location.origin : 'http://127.0.0.1:8000').replace(/\/+$/, '');
+        if (activeSession && activeSession.dbMode !== 'local' && activeSession.token && !String(activeSession.token).startsWith('local-')) {
+          try {
+            const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + activeSession.token };
+            if (cn) {
+              const r1 = await fetch(apiBase + '/api/admin/crop-status', { method: 'POST', headers, body: JSON.stringify({ crop_name: 'Advisory', health_status: 'Optimal', status_note: cn }) });
+              if (!r1.ok) throw new Error((await r1.json().catch(() => ({}))).detail || 'Failed saving crop status');
+            }
+            if (tn) {
+              const r2 = await fetch(apiBase + '/api/admin/teams', { method: 'POST', headers, body: JSON.stringify({ team_name: tn, region: 'Telangana', lead_agronomist: activeSession.user.full_name || 'Admin', active_status: 'Active' }) });
+              if (!r2.ok) throw new Error((await r2.json().catch(() => ({}))).detail || 'Failed saving team info');
+            }
+            document.getElementById('adm-crop-note').value = '';
+            document.getElementById('adm-team-note').value = '';
+            msg.textContent = '✓ Saved to MySQL 8.0 database!';
+            audio.playSuccess();
+            return;
+          } catch (err) {
+            msg.textContent = 'Error: ' + (err.message || 'MySQL save failed');
+            return;
+          }
+        }
+        const db = loadLocalDb();
+        if (cn) db.crop_statuses.unshift({ id: Date.now(), crop_name: 'Advisory', health_status: 'Optimal', status_note: cn, updated_at: new Date().toISOString() });
+        if (tn) db.teams.unshift({ id: Date.now()+1, team_name: tn, region: 'Telangana', updated_at: new Date().toISOString() });
+        saveLocalDb(db);
+        document.getElementById('adm-crop-note').value = '';
+        document.getElementById('adm-team-note').value = '';
+        msg.textContent = '✓ Saved to local demo DB!';
+        audio.playSuccess();
+      });
+
+      document.getElementById('ov-enter-btn').addEventListener('click', () => { audio.playClick(); postNav('dashboard'); });
+      document.getElementById('ov-ai-btn').addEventListener('click', () => { audio.playClick(); postNav('ai'); });
+
+      const clockEl = document.getElementById('live-clock');
+      function tickClock() { const now = new Date(); clockEl.textContent = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); }
+      setInterval(tickClock, 1000); tickClock();
+
+      window.addEventListener('resize', () => {
+        if (!renderer || !camera) return;
+        camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      async function refreshDbBanner() {
+        const liveBase = (/^https?:/.test(window.location.origin) ? window.location.origin : 'http://127.0.0.1:8000').replace(/\/+$/, '');
+        const el = document.getElementById('hud-db-status');
+        try {
+          const h = await (await fetch(liveBase + '/health')).json();
+          if (h && h.mysql_connected) {
+            if (el) { el.textContent = 'MYSQL 8 LIVE'; el.className = 'text-emerald-400'; }
+          } else {
+            if (el) { el.textContent = 'MYSQL CHECK'; el.className = 'text-amber-300'; }
+          }
+        } catch (_) {
+          if (el) { el.textContent = 'API OFFLINE'; el.className = 'text-amber-300'; }
+        }
+      }
+
+      syncUI();
+      refreshDbBanner();
+
+      window.onload = function () {
+        buildFilmGrain();
+        const ok = initThreeScene();
+        syncUI();
+        if (rawNextParam && nextTarget !== '/dashboard') {
+          const destLabel = nextTarget.startsWith('/crop-recommendation')
+            ? 'Crop Recommendation'
+            : nextTarget.startsWith('/ai-crop-search')
+              ? 'AI Crop Search'
+              : nextTarget.startsWith('/admin')
+                ? 'Admin Console'
+                : 'CropSense Dashboard';
+          statusBanner.className = 'mb-3.5 px-3.5 py-2.5 rounded-lg border border-amber-400/45 bg-amber-950/55 text-amber-100 text-xs font-medium flex flex-col gap-1';
+          statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+          statusText.textContent = `Please sign in or create an account first to open ${destLabel}.`;
+        }
+        refreshDbBanner();
+        if (ok) { resetIntro(); lastTime = performance.now(); requestAnimationFrame(animate); }
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Health &amp; System Monitor · CropSense</title>
+  <link rel="stylesheet" href="/css/shared.css?v=20261206" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261206" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    .hl-raw-pre {
+      margin: 0;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(4, 10, 7, 0.86);
+      border: 1px solid rgba(155, 225, 93, 0.18);
+      color: #ccefd7;
+      font: 500 0.78rem/1.55 "JetBrains Mono", ui-monospace, monospace;
+      overflow-x: auto;
+      max-height: 290px;
+    }
+    .hl-pulse {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #3ddc84;
+      box-shadow: 0 0 12px #3ddc84;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+    .hl-pulse.warn {
+      background: #f5a642;
+      box-shadow: 0 0 12px #f5a642;
+    }
+    .hl-pulse.err {
+      background: #f87171;
+      box-shadow: 0 0 12px #f87171;
+    }
+  </style>
+</head>
+<body data-page="health">
+<script src="/js/i18n.js?v=20261206"></script>
+<script src="/js/shared-header.js?v=20261206"></script>
+
+<main class="adm-wrap" aria-label="CropSense Public API Health Page">
+  <section class="adm-topbar">
+    <div class="adm-id-block">
+      <div class="adm-avatar" style="background:linear-gradient(135deg,#3ddc84,#1f7a35);color:#041509;">⚡</div>
+      <div>
+        <div class="adm-kicker">CROPSENSE LIVE TELEMETRY · API HEALTH</div>
+        <h1 class="adm-title">API Health &amp; Service Monitor</h1>
+        <div class="adm-sub" id="hlUpdatedAt">Checking FastAPI, 22-crop Random Forest, Database &amp; Ollama AI…</div>
+      </div>
+    </div>
+    <div class="adm-actions">
+      <button id="hlRefreshBtn" class="adm-btn" type="button">↻ Refresh Status</button>
+      <button id="hlProbeBtn" class="adm-btn primary" type="button">⚡ Check All Endpoints</button>
+      <a href="/health" target="_blank" rel="noopener" class="adm-btn gold">JSON /health ↗</a>
+    </div>
+  </section>
+
+  <section class="adm-grid-4">
+    <div class="adm-kpi">
+      <small>Overall Health</small>
+      <strong id="hlStatus">—</strong>
+      <span id="hlLatency">Roundtrip ping: —</span>
+    </div>
+    <div class="adm-kpi">
+      <small>ML Classifier (cropRF.pkl)</small>
+      <strong id="hlMlState">—</strong>
+      <span id="hlMlMeta">22 crops · Accuracy &amp; CV</span>
+    </div>
+    <div class="adm-kpi">
+      <small>Database Engine</small>
+      <strong id="hlDbState">—</strong>
+      <span id="hlDbMeta">Connecting…</span>
+    </div>
+    <div class="adm-kpi">
+      <small>AI Agronomy Engine</small>
+      <strong id="hlAiState">—</strong>
+      <span id="hlAiMeta">Checking Ollama &amp; Fallback…</span>
+    </div>
+  </section>
+
+  <section class="adm-grid-2">
+    <article class="adm-card highlight">
+      <div class="adm-card-head">
+        <span class="adm-card-title">Database &amp; Model Telemetry</span>
+        <span class="adm-pill" id="hlDbBadge">—</span>
+      </div>
+      <div class="adm-list" id="hlTablesList"></div>
+    </article>
+
+    <article class="adm-card highlight">
+      <div class="adm-card-head">
+        <span class="adm-card-title">Live Endpoint Latency Probes</span>
+        <span class="adm-pill gold" id="hlProbeSummary">Probing…</span>
+      </div>
+      <div class="adm-list" id="hlProbeList"></div>
+    </article>
+  </section>
+
+  <article class="adm-card">
+    <div class="adm-card-head">
+      <span class="adm-card-title">Live /health Payload Snapshot</span>
+      <span class="adm-pill" id="hlEndpointTag">GET /health</span>
+    </div>
+    <pre class="hl-raw-pre" id="hlRawJson">{ "status": "loading..." }</pre>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  async function loadHealthSummary() {
+    const t0 = performance.now();
+    try {
+      const resp = await fetch('/health', { cache: 'no-store' });
+      const pingMs = Math.round(performance.now() - t0);
+      const data = await resp.json();
+
+      const statusOk = resp.ok && data.status === 'healthy';
+      const stEl = document.getElementById('hlStatus');
+      stEl.innerHTML = `<span class="hl-pulse ${statusOk ? '' : 'warn'}"></span>${esc(String(data.status || 'UNKNOWN').toUpperCase())}`;
+      stEl.style.color = statusOk ? '#8df08d' : '#fde68a';
+      document.getElementById('hlLatency').textContent = `HTTP ${resp.status} · ${pingMs} ms ping`;
+
+      const mlEl = document.getElementById('hlMlState');
+      mlEl.textContent = data.model_loaded ? 'LOADED' : 'ERROR';
+      mlEl.style.color = data.model_loaded ? '#8df08d' : '#f87171';
+      const accTxt = data.test_accuracy ? `${(Number(data.test_accuracy) * 100).toFixed(2)}% acc` : 'RF loaded';
+      const cvTxt = data.cv_score ? `${(Number(data.cv_score) * 100).toFixed(2)}% CV` : '';
+      document.getElementById('hlMlMeta').textContent = `${data.classes_count || 22} crops · ${accTxt}${cvTxt ? ' · ' + cvTxt : ''}`;
+
+      const dbEl = document.getElementById('hlDbState');
+      const dbOk = Boolean(data.mysql_connected);
+      const isCloudSqlite = String(data.mysql_version || '').toLowerCase().includes('sqlite');
+      dbEl.textContent = dbOk ? (isCloudSqlite ? 'CLOUD SQLITE' : `MYSQL ${esc(data.mysql_version || '8.0')}`) : 'OFFLINE';
+      dbEl.style.color = dbOk ? '#8df08d' : '#f87171';
+      document.getElementById('hlDbMeta').textContent = `${data.mysql_host || 'localhost'} · ${data.mysql_database || 'cropsense_db'}`;
+      document.getElementById('hlDbBadge').textContent = dbOk ? (isCloudSqlite ? 'VERCEL CLOUD DB' : 'MYSQL 8.0 ONLINE') : 'OFFLINE';
+
+      const ol = data.ollama || {};
+      const aiEl = document.getElementById('hlAiState');
+      aiEl.textContent = ol.running ? `OLLAMA (${esc(ol.active_model || 'active')})` : 'CROPSENSE AI';
+      aiEl.style.color = ol.running ? '#8df08d' : '#fde68a';
+      document.getElementById('hlAiMeta').textContent = ol.running
+        ? `Local daemon online · ${(ol.models || []).length} model(s)`
+        : 'Rule-based fallback active (local Ollama offline/cloud)';
+
+      const counts = data.table_counts || {};
+      document.getElementById('hlTablesList').innerHTML = Object.entries(counts).map(([tbl, cnt]) => `
+        <div class="adm-list-row">
+          <div>
+            <strong><code>${esc(tbl)}</code></strong>
+            <span class="adm-sub-line">Active records inside ${esc(data.mysql_database || 'cropsense')}</span>
+          </div>
+          <span class="adm-pill">${cnt} rows</span>
+        </div>
+      `).join('') || '<div class="adm-list-row">Database table statistics unavailable.</div>';
+
+      document.getElementById('hlRawJson').textContent = JSON.stringify(data, null, 2);
+      document.getElementById('hlUpdatedAt').textContent = `Last checked at ${new Date().toLocaleTimeString()} · Endpoint HTTP ${resp.status}`;
+    } catch (err) {
+      document.getElementById('hlStatus').innerHTML = `<span class="hl-pulse err"></span>UNREACHABLE`;
+      document.getElementById('hlStatus').style.color = '#f87171';
+      document.getElementById('hlRawJson').textContent = String(err && err.message ? err.message : err);
+    }
+  }
+
+  async function runEndpointProbes() {
+    const listEl = document.getElementById('hlProbeList');
+    const sumEl = document.getElementById('hlProbeSummary');
+    sumEl.textContent = 'Running probes…';
+    listEl.innerHTML = '<div class="adm-list-row">Checking API routes…</div>';
+
+    const probes = [
+      { label: 'GET /health', url: '/health', method: 'GET' },
+      { label: 'GET /api/health', url: '/api/health', method: 'GET' },
+      { label: 'GET /api/model-info', url: '/api/model-info', method: 'GET' },
+      { label: 'GET /api/crops', url: '/api/crops', method: 'GET' },
+      { label: 'GET /api/advisories', url: '/api/advisories', method: 'GET' },
+      { label: 'GET /api/ai-status', url: '/api/ai-status', method: 'GET' },
+      { label: 'POST /predict (dry-run)', url: '/predict', method: 'POST', body: JSON.stringify({ N: 90, P: 42, K: 43, temperature: 20.88, humidity: 82, ph: 6.5, rainfall: 202.94, log_to_db: false }) },
+      { label: 'POST /api/ai-plan', url: '/api/ai-plan', method: 'POST', body: JSON.stringify({ crop_name: 'rice', section: 'plan', lang: 'en' }) }
+    ];
+
+    let okCount = 0;
+    const rows = [];
+    for (const p of probes) {
+      const t0 = performance.now();
+      try {
+        const resp = await fetch(p.url, {
+          method: p.method,
+          headers: p.body ? { 'Content-Type': 'application/json' } : undefined,
+          body: p.body,
+          cache: 'no-store'
+        });
+        const ms = Math.round(performance.now() - t0);
+        if (resp.ok) okCount++;
+        rows.push(`
+          <div class="adm-list-row">
+            <div>
+              <strong><code>${esc(p.label)}</code></strong>
+              <span class="adm-sub-line">Latency: ${ms} ms</span>
+            </div>
+            <span class="adm-pill ${resp.ok ? '' : 'err'}">HTTP ${resp.status}</span>
+          </div>
+        `);
+      } catch (err) {
+        const ms = Math.round(performance.now() - t0);
+        rows.push(`
+          <div class="adm-list-row">
+            <div>
+              <strong><code>${esc(p.label)}</code></strong>
+              <span class="adm-sub-line">${esc(err.message)} (${ms} ms)</span>
+            </div>
+            <span class="adm-pill err">ERR</span>
+          </div>
+        `);
+      }
+    }
+    listEl.innerHTML = rows.join('');
+    sumEl.textContent = `${okCount} / ${probes.length} Healthy`;
+  }
+
+  document.getElementById('hlRefreshBtn').addEventListener('click', loadHealthSummary);
+  document.getElementById('hlProbeBtn').addEventListener('click', runEndpointProbes);
+
+  loadHealthSummary();
+  runEndpointProbes();
+})();
+</script>
+</body>
+</html>

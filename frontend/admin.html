@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Overview · CropSense</title>
+  <link rel="stylesheet" href="/css/shared.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+</head>
+<body data-page="admin">
+<script src="/js/i18n.js"></script>
+<script src="/js/shared-header.js"></script>
+<script src="/js/crops-data.js"></script>
+<script src="/js/admin-common.js"></script>
+
+<main class="adm-wrap" aria-label="CropSense Admin Overview">
+  <section class="adm-grid-4" id="admKpiGrid">
+    <div class="adm-kpi"><small>Registered Users</small><strong id="kpiUsers">—</strong><span>Farmer &amp; Admin accounts</span></div>
+    <div class="adm-kpi"><small>Farmer Crops Catalog</small><strong id="kpiCrops">—</strong><span>Live synced to Farmer UI</span></div>
+    <div class="adm-kpi"><small>Saved Predictions</small><strong id="kpiPreds">—</strong><span>MySQL predictions table</span></div>
+    <div class="adm-kpi"><small>AI Q&amp;A Consults</small><strong id="kpiAi">—</strong><span>Agronomy concierge logs</span></div>
+  </section>
+
+  <section class="adm-grid-3">
+    <a href="/admin-ml" class="adm-card highlight" style="text-decoration:none;color:inherit">
+      <div class="adm-card-head">
+        <span class="adm-card-title">ML Engine Diagnostics</span>
+        <span class="adm-pill">RandomForest</span>
+      </div>
+      <div style="font-size:0.9rem;line-height:1.5;color:var(--adm-muted)">Inspect model accuracy, 5-fold CV score, hyperparameters, feature weights, and run live test predictions.</div>
+      <span style="color:#ffd185;font-weight:700;font-size:0.84rem">Open ML Model Console →</span>
+    </a>
+
+    <a href="/admin-api" class="adm-card highlight" style="text-decoration:none;color:inherit">
+      <div class="adm-card-head">
+        <span class="adm-card-title">API &amp; Working Condition</span>
+        <span class="adm-pill" id="admOvCondition">Live Check</span>
+      </div>
+      <div style="font-size:0.9rem;line-height:1.5;color:var(--adm-muted)">Inspect real-time MySQL latency, FastAPI runtime health, table counts, and ping every endpoint.</div>
+      <span style="color:#ffd185;font-weight:700;font-size:0.84rem">Open API &amp; Live Condition →</span>
+    </a>
+
+    <a href="/admin-crops" class="adm-card highlight" style="text-decoration:none;color:inherit">
+      <div class="adm-card-head">
+        <span class="adm-card-title">In-Depth 22-Crop Editor</span>
+        <span class="adm-pill gold">Live Sync</span>
+      </div>
+      <div style="font-size:0.9rem;line-height:1.5;color:var(--adm-muted)">Edit season, duration, spacing, irrigation, IPM, harvest cue, and NPK/pH targets shown on Farmer pages.</div>
+      <span style="color:#8df08d;font-weight:700;font-size:0.84rem">Open 22-Crop Editor →</span>
+    </a>
+  </section>
+
+  <section class="adm-grid-2">
+    <article class="adm-card">
+      <div class="adm-card-head">
+        <span class="adm-card-title">Publish Regional Crop Advisory</span>
+        <span class="adm-pill gold">Updates Farmer Dashboard</span>
+      </div>
+      <div class="adm-grid-2" style="margin-bottom:0;gap:10px">
+        <div class="adm-field-group">
+          <label for="ovAdvCrop">Crop</label>
+          <select id="ovAdvCrop" class="adm-select"></select>
+        </div>
+        <div class="adm-field-group">
+          <label for="ovAdvStatus">Health Status</label>
+          <select id="ovAdvStatus" class="adm-select">
+            <option value="Optimal">Optimal</option>
+            <option value="Watch">Watch</option>
+            <option value="Advisory">Advisory</option>
+          </select>
+        </div>
+      </div>
+      <div class="adm-field-group">
+        <label for="ovAdvNote">Advisory Message for Farmers</label>
+        <input id="ovAdvNote" class="adm-input" type="text" placeholder="e.g., Kharif Paddy — Ideal soil moisture across Telangana basins" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span id="ovAdvMsg" style="font-size:0.8rem;color:#8df08d"></span>
+        <button id="ovAdvBtn" class="adm-btn gold" type="button">Publish Advisory</button>
+      </div>
+      <div class="adm-list" id="ovAdvList"></div>
+    </article>
+
+    <article class="adm-card">
+      <div class="adm-card-head">
+        <span class="adm-card-title">Agronomy Field Teams</span>
+        <span class="adm-pill" id="kpiTeamsPill">0 Teams</span>
+      </div>
+      <div class="adm-grid-2" style="margin-bottom:0;gap:10px">
+        <div class="adm-field-group">
+          <label for="ovTeamName">Team Name</label>
+          <input id="ovTeamName" class="adm-input" type="text" placeholder="e.g., Warangal Soil Unit" />
+        </div>
+        <div class="adm-field-group">
+          <label for="ovTeamRegion">Region</label>
+          <input id="ovTeamRegion" class="adm-input" type="text" value="Telangana" />
+        </div>
+      </div>
+      <div class="adm-grid-2" style="margin-bottom:0;gap:10px">
+        <div class="adm-field-group">
+          <label for="ovTeamLead">Lead Agronomist</label>
+          <input id="ovTeamLead" class="adm-input" type="text" placeholder="Dr. K. Reddy" />
+        </div>
+        <div class="adm-field-group">
+          <label for="ovTeamStatus">Active Status</label>
+          <select id="ovTeamStatus" class="adm-select">
+            <option value="Active">Active</option>
+            <option value="Standby">Standby</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span id="ovTeamMsg" style="font-size:0.8rem;color:#8df08d"></span>
+        <button id="ovTeamBtn" class="adm-btn primary" type="button">Add Team</button>
+      </div>
+      <div class="adm-list" id="ovTeamsList"></div>
+    </article>
+  </section>
+
+  <section class="adm-grid-2">
+    <article class="adm-card">
+      <div class="adm-card-head">
+        <span class="adm-card-title">Recent Predictions (All Farmers)</span>
+        <button id="ovRefreshBtn" class="adm-btn" type="button" style="padding:5px 10px;font-size:0.75rem">↻ Refresh</button>
+      </div>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead><tr><th>User</th><th>Crop</th><th>Confidence</th><th>Soil / Rain</th><th>Time</th></tr></thead>
+          <tbody id="ovPredBody"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="adm-card">
+      <div class="adm-card-head">
+        <span class="adm-card-title">Recent AI Crop Search Questions</span>
+        <span class="adm-pill gold">Live Concierge Audit</span>
+      </div>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead><tr><th>User</th><th>Crop</th><th>Question</th><th>Engine</th></tr></thead>
+          <tbody id="ovAiBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const { esc, formatTime, adminFetch, mountAdminShell } = window.CropSenseAdmin;
+  if (!mountAdminShell('overview', 'Admin Operations Hub', 'Live farmer telemetry, advisories & cross-page control')) return;
+
+  const cropSelect = document.getElementById('ovAdvCrop');
+  const cropKeys = Object.keys((window.CropSenseData && window.CropSenseData.CROP_GUIDE) || { rice: 1 }).sort();
+  cropSelect.innerHTML = `<option value="Advisory">General Advisory</option>` + cropKeys.map(k =>
+    `<option value="${esc(k)}">${esc(k.charAt(0).toUpperCase() + k.slice(1))}</option>`
+  ).join('');
+
+  async function loadOverview() {
+    try {
+      const [ov, sys] = await Promise.all([
+        adminFetch('/api/admin/overview'),
+        adminFetch('/api/admin/system-status').catch(() => null)
+      ]);
+      const st = ov.stats || {};
+      document.getElementById('kpiUsers').textContent = st.users ?? 0;
+      document.getElementById('kpiCrops').textContent = st.crops ?? 22;
+      document.getElementById('kpiPreds').textContent = st.predictions ?? 0;
+      document.getElementById('kpiAi').textContent = st.ai_consultations ?? 0;
+      document.getElementById('kpiTeamsPill').textContent = `${st.teams ?? (ov.teams || []).length} Teams`;
+
+      if (sys) {
+        const cond = document.getElementById('admOvCondition');
+        cond.textContent = sys.working_condition || 'OPERATIONAL';
+        cond.className = 'adm-pill' + (sys.working_condition === 'OPERATIONAL' ? '' : ' err');
+      }
+
+      const advList = document.getElementById('ovAdvList');
+      const statuses = ov.crop_statuses || [];
+      advList.innerHTML = statuses.slice(0, 6).map(a => `
+        <div class="adm-list-row">
+          <div>
+            <strong style="text-transform:capitalize">${esc(a.crop_name)}</strong>
+            <span class="adm-sub-line">${esc(a.status_note)} · by ${esc(a.updated_by || 'admin')}</span>
+          </div>
+          <span class="adm-pill ${String(a.health_status).toLowerCase() === 'watch' ? 'gold' : ''}">${esc(a.health_status)}</span>
+        </div>
+      `).join('') || '<div class="adm-list-row">No crop advisories published yet.</div>';
+
+      const teamsList = document.getElementById('ovTeamsList');
+      const teams = ov.teams || [];
+      teamsList.innerHTML = teams.slice(0, 6).map(t => `
+        <div class="adm-list-row">
+          <div>
+            <strong>${esc(t.team_name)}</strong>
+            <span class="adm-sub-line">${esc(t.region)} · Lead: ${esc(t.lead_agronomist || 'Officer')}</span>
+          </div>
+          <span class="adm-pill">${esc(t.active_status || 'Active')}</span>
+        </div>
+      `).join('') || '<div class="adm-list-row">No field teams added yet.</div>';
+
+      const preds = ov.recent_predictions || [];
+      document.getElementById('ovPredBody').innerHTML = preds.slice(0, 12).map(p => `
+        <tr>
+          <td>${esc(p.user_email || 'guest')}</td>
+          <td style="text-transform:capitalize;font-weight:700;color:#8df08d">${esc(p.predicted_crop)}</td>
+          <td><code>${Math.round((Number(p.confidence_score) || 0) * 100)}%</code></td>
+          <td><code>N:${Math.round(p.nitrogen)} P:${Math.round(p.phosphorus)} K:${Math.round(p.potassium)} · ${Math.round(p.rainfall)}mm</code></td>
+          <td>${esc(formatTime(p.created_at))}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5">No predictions recorded yet.</td></tr>';
+
+      const ais = ov.recent_consultations || [];
+      document.getElementById('ovAiBody').innerHTML = ais.slice(0, 12).map(a => `
+        <tr>
+          <td>${esc(a.user_email || 'guest')}</td>
+          <td style="text-transform:capitalize;font-weight:700">${esc(a.crop_name)}</td>
+          <td>${esc(String(a.question || '').slice(0, 70))}</td>
+          <td><code>${esc(a.engine || 'smart-engine')}</code></td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">No AI consultations saved yet.</td></tr>';
+    } catch (err) {
+      document.getElementById('ovAdvMsg').textContent = 'Error loading admin overview: ' + err.message;
+    }
+  }
+
+  document.getElementById('ovAdvBtn').addEventListener('click', async () => {
+    const note = (document.getElementById('ovAdvNote').value || '').trim();
+    const msg = document.getElementById('ovAdvMsg');
+    if (!note) { msg.textContent = 'Enter an advisory note first.'; return; }
+    try {
+      await adminFetch('/api/admin/crop-status', {
+        method: 'POST',
+        body: JSON.stringify({
+          crop_name: cropSelect.value || 'Advisory',
+          health_status: document.getElementById('ovAdvStatus').value || 'Optimal',
+          status_note: note
+        })
+      });
+      document.getElementById('ovAdvNote').value = '';
+      msg.textContent = '✓ Advisory published to MySQL!';
+      loadOverview();
+    } catch (err) {
+      msg.textContent = '✗ ' + err.message;
+    }
+  });
+
+  document.getElementById('ovTeamBtn').addEventListener('click', async () => {
+    const team_name = (document.getElementById('ovTeamName').value || '').trim();
+    const msg = document.getElementById('ovTeamMsg');
+    if (!team_name) { msg.textContent = 'Enter a team name first.'; return; }
+    try {
+      await adminFetch('/api/admin/teams', {
+        method: 'POST',
+        body: JSON.stringify({
+          team_name,
+          region: (document.getElementById('ovTeamRegion').value || 'Telangana').trim(),
+          lead_agronomist: (document.getElementById('ovTeamLead').value || 'Field Officer').trim(),
+          active_status: document.getElementById('ovTeamStatus').value || 'Active'
+        })
+      });
+      document.getElementById('ovTeamName').value = '';
+      msg.textContent = '✓ Agronomy team saved to MySQL!';
+      loadOverview();
+    } catch (err) {
+      msg.textContent = '✗ ' + err.message;
+    }
+  });
+
+  document.getElementById('ovRefreshBtn').addEventListener('click', loadOverview);
+  loadOverview();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,503 @@
+{
+  "model_type": "RandomForestClassifier",
+  "dataset_rows": 2200,
+  "dataset_columns": 8,
+  "train_samples": 1760,
+  "test_samples": 440,
+  "classes": [
+    "apple",
+    "banana",
+    "blackgram",
+    "chickpea",
+    "coconut",
+    "coffee",
+    "cotton",
+    "grapes",
+    "jute",
+    "kidneybeans",
+    "lentil",
+    "maize",
+    "mango",
+    "mothbeans",
+    "mungbean",
+    "muskmelon",
+    "orange",
+    "papaya",
+    "pigeonpeas",
+    "pomegranate",
+    "rice",
+    "watermelon"
+  ],
+  "classes_count": 22,
+  "features": [
+    "N",
+    "P",
+    "K",
+    "temperature",
+    "humidity",
+    "ph",
+    "rainfall"
+  ],
+  "best_params": {
+    "max_depth": 10,
+    "min_samples_split": 5,
+    "n_estimators": 100
+  },
+  "best_cv_score": 0.996023,
+  "test_accuracy": 0.995455,
+  "feature_ranges": {
+    "N": {
+      "min": 0.0,
+      "max": 140.0,
+      "mean": 50.551818181818184,
+      "std": 36.9173338337566
+    },
+    "P": {
+      "min": 5.0,
+      "max": 145.0,
+      "mean": 53.36272727272727,
+      "std": 32.98588273858715
+    },
+    "K": {
+      "min": 5.0,
+      "max": 205.0,
+      "mean": 48.14909090909091,
+      "std": 50.64793054666013
+    },
+    "temperature": {
+      "min": 8.825674745,
+      "max": 43.67549305,
+      "mean": 25.616243851779544,
+      "std": 5.063748599958843
+    },
+    "humidity": {
+      "min": 14.25803981,
+      "max": 99.98187601,
+      "mean": 71.48177921778637,
+      "std": 22.263811589761083
+    },
+    "ph": {
+      "min": 3.504752314,
+      "max": 9.93509073,
+      "mean": 6.469480065256364,
+      "std": 0.7739376880298733
+    },
+    "rainfall": {
+      "min": 20.21126747,
+      "max": 298.5601175,
+      "mean": 103.46365541576817,
+      "std": 54.95838852487813
+    }
+  },
+  "feature_importances": {
+    "N": 0.101962,
+    "P": 0.145579,
+    "K": 0.183446,
+    "temperature": 0.075522,
+    "humidity": 0.216879,
+    "ph": 0.053479,
+    "rainfall": 0.223133
+  },
+  "crop_ideal_profiles": {
+    "apple": {
+      "N": 20.8,
+      "P": 134.22,
+      "K": 199.89,
+      "temperature": 22.63,
+      "humidity": 92.33,
+      "ph": 5.93,
+      "rainfall": 112.65
+    },
+    "banana": {
+      "N": 100.23,
+      "P": 82.01,
+      "K": 50.05,
+      "temperature": 27.38,
+      "humidity": 80.36,
+      "ph": 5.98,
+      "rainfall": 104.63
+    },
+    "blackgram": {
+      "N": 40.02,
+      "P": 67.47,
+      "K": 19.24,
+      "temperature": 29.97,
+      "humidity": 65.12,
+      "ph": 7.13,
+      "rainfall": 67.88
+    },
+    "chickpea": {
+      "N": 40.09,
+      "P": 67.79,
+      "K": 79.92,
+      "temperature": 18.87,
+      "humidity": 16.86,
+      "ph": 7.34,
+      "rainfall": 80.06
+    },
+    "coconut": {
+      "N": 21.98,
+      "P": 16.93,
+      "K": 30.59,
+      "temperature": 27.41,
+      "humidity": 94.84,
+      "ph": 5.98,
+      "rainfall": 175.69
+    },
+    "coffee": {
+      "N": 101.2,
+      "P": 28.74,
+      "K": 29.94,
+      "temperature": 25.54,
+      "humidity": 58.87,
+      "ph": 6.79,
+      "rainfall": 158.07
+    },
+    "cotton": {
+      "N": 117.77,
+      "P": 46.24,
+      "K": 19.56,
+      "temperature": 23.99,
+      "humidity": 79.84,
+      "ph": 6.91,
+      "rainfall": 80.4
+    },
+    "grapes": {
+      "N": 23.18,
+      "P": 132.53,
+      "K": 200.11,
+      "temperature": 23.85,
+      "humidity": 81.88,
+      "ph": 6.03,
+      "rainfall": 69.61
+    },
+    "jute": {
+      "N": 78.4,
+      "P": 46.86,
+      "K": 39.99,
+      "temperature": 24.96,
+      "humidity": 79.64,
+      "ph": 6.73,
+      "rainfall": 174.79
+    },
+    "kidneybeans": {
+      "N": 20.75,
+      "P": 67.54,
+      "K": 20.05,
+      "temperature": 20.12,
+      "humidity": 21.61,
+      "ph": 5.75,
+      "rainfall": 105.92
+    },
+    "lentil": {
+      "N": 18.77,
+      "P": 68.36,
+      "K": 19.41,
+      "temperature": 24.51,
+      "humidity": 64.8,
+      "ph": 6.93,
+      "rainfall": 45.68
+    },
+    "maize": {
+      "N": 77.76,
+      "P": 48.44,
+      "K": 19.79,
+      "temperature": 22.39,
+      "humidity": 65.09,
+      "ph": 6.25,
+      "rainfall": 84.77
+    },
+    "mango": {
+      "N": 20.07,
+      "P": 27.18,
+      "K": 29.92,
+      "temperature": 31.21,
+      "humidity": 50.16,
+      "ph": 5.77,
+      "rainfall": 94.7
+    },
+    "mothbeans": {
+      "N": 21.44,
+      "P": 48.01,
+      "K": 20.23,
+      "temperature": 28.19,
+      "humidity": 53.16,
+      "ph": 6.83,
+      "rainfall": 51.2
+    },
+    "mungbean": {
+      "N": 20.99,
+      "P": 47.28,
+      "K": 19.87,
+      "temperature": 28.53,
+      "humidity": 85.5,
+      "ph": 6.72,
+      "rainfall": 48.4
+    },
+    "muskmelon": {
+      "N": 100.32,
+      "P": 17.72,
+      "K": 50.08,
+      "temperature": 28.66,
+      "humidity": 92.34,
+      "ph": 6.36,
+      "rainfall": 24.69
+    },
+    "orange": {
+      "N": 19.58,
+      "P": 16.55,
+      "K": 10.01,
+      "temperature": 22.77,
+      "humidity": 92.17,
+      "ph": 7.02,
+      "rainfall": 110.47
+    },
+    "papaya": {
+      "N": 49.88,
+      "P": 59.05,
+      "K": 50.04,
+      "temperature": 33.72,
+      "humidity": 92.4,
+      "ph": 6.74,
+      "rainfall": 142.63
+    },
+    "pigeonpeas": {
+      "N": 20.73,
+      "P": 67.73,
+      "K": 20.29,
+      "temperature": 27.74,
+      "humidity": 48.06,
+      "ph": 5.79,
+      "rainfall": 149.46
+    },
+    "pomegranate": {
+      "N": 18.87,
+      "P": 18.75,
+      "K": 40.21,
+      "temperature": 21.84,
+      "humidity": 90.13,
+      "ph": 6.43,
+      "rainfall": 107.53
+    },
+    "rice": {
+      "N": 79.89,
+      "P": 47.58,
+      "K": 39.87,
+      "temperature": 23.69,
+      "humidity": 82.27,
+      "ph": 6.43,
+      "rainfall": 236.18
+    },
+    "watermelon": {
+      "N": 99.42,
+      "P": 17.0,
+      "K": 50.22,
+      "temperature": 25.59,
+      "humidity": 85.16,
+      "ph": 6.5,
+      "rainfall": 50.79
+    }
+  },
+  "classifier_comparison": [
+    {
+      "name": "Random Forest (Tuned)",
+      "cv_accuracy": 0.996023,
+      "test_accuracy": 0.995455,
+      "macro_f1": 0.995452,
+      "fit_ms": 11986
+    },
+    {
+      "name": "Gradient Boosting",
+      "cv_accuracy": 0.985795,
+      "test_accuracy": 0.988636,
+      "macro_f1": 0.988622,
+      "fit_ms": 24406
+    },
+    {
+      "name": "SVM (RBF Kernel)",
+      "cv_accuracy": 0.982386,
+      "test_accuracy": 0.988636,
+      "macro_f1": 0.988674,
+      "fit_ms": 234
+    },
+    {
+      "name": "Decision Tree",
+      "cv_accuracy": 0.985227,
+      "test_accuracy": 0.979545,
+      "macro_f1": 0.979423,
+      "fit_ms": 73
+    },
+    {
+      "name": "K-Nearest Neighbors (k=5)",
+      "cv_accuracy": 0.965341,
+      "test_accuracy": 0.979545,
+      "macro_f1": 0.979283,
+      "fit_ms": 120
+    },
+    {
+      "name": "Logistic Regression",
+      "cv_accuracy": 0.968182,
+      "test_accuracy": 0.972727,
+      "macro_f1": 0.972464,
+      "fit_ms": 497
+    }
+  ],
+  "class_wise_metrics": {
+    "apple": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "banana": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "blackgram": {
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1_score": 0.9744,
+      "support": 20
+    },
+    "chickpea": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "coconut": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "coffee": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "cotton": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "grapes": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "jute": {
+      "precision": 0.9524,
+      "recall": 1.0,
+      "f1_score": 0.9756,
+      "support": 20
+    },
+    "kidneybeans": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "lentil": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "maize": {
+      "precision": 0.9524,
+      "recall": 1.0,
+      "f1_score": 0.9756,
+      "support": 20
+    },
+    "mango": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "mothbeans": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "mungbean": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "muskmelon": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "orange": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "papaya": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "pigeonpeas": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "pomegranate": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    },
+    "rice": {
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1_score": 0.9744,
+      "support": 20
+    },
+    "watermelon": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 20
+    }
+  },
+  "stability_analysis": {
+    "perturbation_5pct": {
+      "top1_stability": 0.8545,
+      "top3_retention": 0.9718
+    },
+    "perturbation_10pct": {
+      "top1_stability": 0.615,
+      "top3_retention": 0.8536
+    },
+    "single_feature_5pct_shift_stability": {
+      "N": 0.9795,
+      "P": 0.9932,
+      "K": 0.9932,
+      "temperature": 0.9955,
+      "humidity": 0.9795,
+      "ph": 1.0,
+      "rainfall": 0.95
+    }
+  },
+  "ood_detector": {
+    "method": "IsolationForest + Nearest-Crop Z-Distance",
+    "dist_threshold": 1.2049,
+    "iso_threshold": -0.006883
+  }
+}

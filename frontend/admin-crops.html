@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>In-Depth 22-Crop Editor · CropSense Admin</title>
+  <link rel="stylesheet" href="/css/shared.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+</head>
+<body data-page="admin">
+<script src="/js/i18n.js"></script>
+<script src="/js/shared-header.js"></script>
+<script src="/js/crops-data.js"></script>
+<script src="/js/admin-common.js"></script>
+
+<main class="adm-wrap" aria-label="CropSense Admin 22-Crop Editor">
+  <section class="adm-editor-split">
+    <aside class="adm-card">
+      <div class="adm-card-head">
+        <span class="adm-card-title">22 Farmer Crops</span>
+        <span class="adm-pill gold" id="ceCountPill">22 Crops</span>
+      </div>
+      <input id="ceSearchInput" class="adm-input" type="search" placeholder="🔍 Filter rice, coffee, mango…" />
+      <div id="ceCropList" class="adm-list" style="max-height:700px;overflow-y:auto;padding-right:2px"></div>
+    </aside>
+
+    <section style="display:flex;flex-direction:column;gap:16px">
+      <article class="adm-card highlight">
+        <div class="adm-card-head">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span id="ceActiveEmblem" style="display:inline-flex;align-items:center"></span>
+            <div>
+              <span class="adm-card-title">Editing Live Farmer Content</span>
+              <h2 id="ceActiveTitle" style="margin:2px 0 0;font:800 1.45rem 'Bricolage Grotesque',sans-serif;text-transform:capitalize;color:#fff">Rice</h2>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a id="cePreviewFarmerBtn" href="/ai-crop-search?crop=rice" class="adm-btn">Open on Farmer AI Page →</a>
+            <button id="ceSaveBtn" class="adm-btn primary" type="button">Save Changes to MySQL →</button>
+          </div>
+        </div>
+
+        <div id="ceSaveToast" class="adm-toast"></div>
+
+        <div style="font:700 0.74rem 'JetBrains Mono',monospace;text-transform:uppercase;color:#8df08d;margin-top:4px">
+          1 · Agronomy Plan &amp; Cultivation Guide (Displayed on AI Crop Search Stages &amp; Kit)
+        </div>
+        <div class="adm-grid-2" style="margin-bottom:4px;gap:12px">
+          <div class="adm-field-group">
+            <label for="fSeason">Cropping Season</label>
+            <input id="fSeason" class="adm-input" type="text" />
+          </div>
+          <div class="adm-field-group">
+            <label for="fDuration">Duration / Cycle</label>
+            <input id="fDuration" class="adm-input" type="text" />
+          </div>
+          <div class="adm-field-group">
+            <label for="fSeedRate">Seed / Planting Rate</label>
+            <input id="fSeedRate" class="adm-input" type="text" />
+          </div>
+          <div class="adm-field-group">
+            <label for="fSpacing">Row &amp; Plant Spacing</label>
+            <input id="fSpacing" class="adm-input" type="text" />
+          </div>
+        </div>
+
+        <div class="adm-field-group">
+          <label for="fTechCategory">Modern Smart Tech Category</label>
+          <select id="fTechCategory" class="adm-select">
+            <option value="paddy">paddy — Laser Land Leveling, AWD IoT, Agri-Drones, Nano-Urea</option>
+            <option value="row">row — Drip + Mulch, Automated Boom, Bio-Consortium, Moisture Sensors</option>
+            <option value="pulse">pulse — Seed Coating, Micro-Sprinkler, Solar Traps, Mechanical Harvest</option>
+            <option value="orchard">orchard — Sub-Surface Fertigation, Air-Blast/Drone, Reflective Mulch, Cooling</option>
+            <option value="melon">melon — Silver Mulch + Drip, Row Covers, Bee Pollination, Brix Grading</option>
+            <option value="plantation">plantation — Canopy Drip, Solar Dryer, Drone Scouting, Mulching</option>
+          </select>
+        </div>
+
+        <div class="adm-field-group">
+          <label for="fIrrigation">Water &amp; Irrigation Method</label>
+          <textarea id="fIrrigation" class="adm-textarea"></textarea>
+        </div>
+        <div class="adm-field-group">
+          <label for="fPest">Pest &amp; Disease Management (IPM)</label>
+          <textarea id="fPest" class="adm-textarea"></textarea>
+        </div>
+        <div class="adm-field-group">
+          <label for="fHarvest">Harvest Timing &amp; Readiness Cue</label>
+          <textarea id="fHarvest" class="adm-textarea"></textarea>
+        </div>
+
+        <div style="font:700 0.74rem 'JetBrains Mono',monospace;text-transform:uppercase;color:#ffd185;margin-top:8px">
+          2 · Ideal Soil &amp; Weather Targets (Synced with Farmer Radar Profile &amp; Fit Comparison)
+        </div>
+        <div class="adm-grid-4" style="margin-bottom:0;gap:10px">
+          <div class="adm-field-group"><label for="fIdealN">Ideal N (mg/kg)</label><input id="fIdealN" class="adm-input" type="number" min="0" step="0.1" /></div>
+          <div class="adm-field-group"><label for="fIdealP">Ideal P (mg/kg)</label><input id="fIdealP" class="adm-input" type="number" min="0" step="0.1" /></div>
+          <div class="adm-field-group"><label for="fIdealK">Ideal K (mg/kg)</label><input id="fIdealK" class="adm-input" type="number" min="0" step="0.1" /></div>
+          <div class="adm-field-group"><label for="fIdealPh">Ideal Soil pH (0–14)</label><input id="fIdealPh" class="adm-input" type="number" min="0" max="14" step="0.01" /></div>
+          <div class="adm-field-group"><label for="fIdealTemp">Ideal Temp (°C)</label><input id="fIdealTemp" class="adm-input" type="number" min="0" max="100" step="0.01" /></div>
+          <div class="adm-field-group"><label for="fIdealHum">Ideal Humidity (%)</label><input id="fIdealHum" class="adm-input" type="number" min="0" max="100" step="0.1" /></div>
+          <div class="adm-field-group"><label for="fIdealRain">Ideal Rainfall (mm)</label><input id="fIdealRain" class="adm-input" type="number" min="0" step="0.1" /></div>
+        </div>
+      </article>
+
+      <article class="adm-card">
+        <div class="adm-card-head">
+          <span class="adm-card-title">Live Farmer Page Preview (What Farmers See)</span>
+          <span class="adm-pill">Auto-updates on input</span>
+        </div>
+        <div class="adm-list" id="ceLivePreview"></div>
+      </article>
+    </section>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const { esc, adminFetch, mountAdminShell } = window.CropSenseAdmin;
+  if (!mountAdminShell('crops', 'In-Depth 22-Crop Editor', 'Any edit here updates MySQL and syncs immediately to Farmer pages')) return;
+
+  const { sym, TECH_LIBRARY, applyLiveCrops } = window.CropSenseData;
+  let allCrops = [];
+  let activeCrop = new URLSearchParams(window.location.search).get('crop') || 'rice';
+  activeCrop = activeCrop.toLowerCase();
+
+  const ids = [
+    'fSeason', 'fDuration', 'fSeedRate', 'fSpacing', 'fTechCategory',
+    'fIrrigation', 'fPest', 'fHarvest', 'fIdealN', 'fIdealP', 'fIdealK',
+    'fIdealPh', 'fIdealTemp', 'fIdealHum', 'fIdealRain'
+  ];
+
+  function renderCropSidebar(filter) {
+    const q = (filter || '').trim().toLowerCase();
+    const listEl = document.getElementById('ceCropList');
+    const filtered = allCrops.filter(c => !q || String(c.crop_name).toLowerCase().includes(q) || String(c.season || '').toLowerCase().includes(q));
+    listEl.innerHTML = filtered.map(c => {
+      const k = String(c.crop_name).toLowerCase();
+      return `
+        <div class="adm-list-row clickable ${k === activeCrop ? 'active' : ''}" data-crop="${esc(k)}">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span>${sym ? sym(k, 26) : ''}</span>
+            <div>
+              <strong style="text-transform:capitalize">${esc(k)}</strong>
+              <span class="adm-sub-line">${esc(c.season || '')} · ${esc(c.duration || '')}</span>
+            </div>
+          </div>
+          <span class="adm-pill">${Math.round(c.ideal_rainfall || 0)}mm</span>
+        </div>
+      `;
+    }).join('') || '<div class="adm-list-row">No matching crops.</div>';
+
+    listEl.querySelectorAll('[data-crop]').forEach(el => {
+      el.addEventListener('click', () => selectCrop(el.dataset.crop));
+    });
+  }
+
+  function updateLivePreview() {
+    const season = document.getElementById('fSeason').value;
+    const dur = document.getElementById('fDuration').value;
+    const seed = document.getElementById('fSeedRate').value;
+    const space = document.getElementById('fSpacing').value;
+    const irr = document.getElementById('fIrrigation').value;
+    const pest = document.getElementById('fPest').value;
+    const harv = document.getElementById('fHarvest').value;
+    const techKey = document.getElementById('fTechCategory').value;
+    const techs = (TECH_LIBRARY && TECH_LIBRARY[techKey]) || [];
+
+    document.getElementById('ceLivePreview').innerHTML = `
+      <div class="adm-list-row"><div><strong>Stage 02 · Sowing &amp; Spacing</strong><span class="adm-sub-line">Plant ${esc(seed)} at ${esc(space)} spacing (${esc(season)} · ${esc(dur)})</span></div></div>
+      <div class="adm-list-row"><div><strong>Stage 03 · Water &amp; Nutrition</strong><span class="adm-sub-line">${esc(irr)}</span></div></div>
+      <div class="adm-list-row"><div><strong>Stage 04 · Canopy IPM Protection</strong><span class="adm-sub-line">${esc(pest)}</span></div></div>
+      <div class="adm-list-row"><div><strong>Stage 05 · Harvest Indicator</strong><span class="adm-sub-line">${esc(harv)}</span></div></div>
+      <div class="adm-list-row"><div><strong>Recommended Smart Tech Stack (${esc(techKey)})</strong><span class="adm-sub-line">${techs.map(t => esc(t.title)).join(' · ')}</span></div></div>
+    `;
+  }
+
+  function selectCrop(cropName) {
+    const k = String(cropName || 'rice').toLowerCase();
+    const row = allCrops.find(c => String(c.crop_name).toLowerCase() === k) || allCrops[0];
+    if (!row) return;
+    activeCrop = String(row.crop_name).toLowerCase();
+    document.getElementById('ceActiveEmblem').innerHTML = sym ? sym(activeCrop, 42) : '';
+    document.getElementById('ceActiveTitle').textContent = activeCrop;
+    document.getElementById('cePreviewFarmerBtn').href = '/ai-crop-search?crop=' + encodeURIComponent(activeCrop);
+
+    document.getElementById('fSeason').value = row.season || '';
+    document.getElementById('fDuration').value = row.duration || '';
+    document.getElementById('fSeedRate').value = row.seed_rate || '';
+    document.getElementById('fSpacing').value = row.spacing || '';
+    document.getElementById('fTechCategory').value = row.tech_category || 'row';
+    document.getElementById('fIrrigation').value = row.irrigation_method || '';
+    document.getElementById('fPest').value = row.pest_management || '';
+    document.getElementById('fHarvest').value = row.harvest_cue || '';
+    document.getElementById('fIdealN').value = row.ideal_n ?? '';
+    document.getElementById('fIdealP').value = row.ideal_p ?? '';
+    document.getElementById('fIdealK').value = row.ideal_k ?? '';
+    document.getElementById('fIdealPh').value = row.ideal_ph ?? '';
+    document.getElementById('fIdealTemp').value = row.ideal_temperature ?? '';
+    document.getElementById('fIdealHum').value = row.ideal_humidity ?? '';
+    document.getElementById('fIdealRain').value = row.ideal_rainfall ?? '';
+    document.getElementById('ceSaveToast').className = 'adm-toast';
+    renderCropSidebar(document.getElementById('ceSearchInput').value);
+    updateLivePreview();
+  }
+
+  async function loadAllCrops() {
+    try {
+      const data = await adminFetch('/api/crops');
+      allCrops = data.crops || [];
+      if (applyLiveCrops) applyLiveCrops(allCrops);
+      document.getElementById('ceCountPill').textContent = `${allCrops.length} Crops (${data.source || 'mysql'})`;
+      selectCrop(activeCrop);
+    } catch (err) {
+      const toast = document.getElementById('ceSaveToast');
+      toast.className = 'adm-toast err';
+      toast.textContent = 'Could not load crops: ' + err.message;
+    }
+  }
+
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateLivePreview);
+  });
+  document.getElementById('ceSearchInput').addEventListener('input', e => renderCropSidebar(e.target.value));
+
+  document.getElementById('ceSaveBtn').addEventListener('click', async () => {
+    const toast = document.getElementById('ceSaveToast');
+    const payload = {
+      season: document.getElementById('fSeason').value.trim(),
+      duration: document.getElementById('fDuration').value.trim(),
+      seed_rate: document.getElementById('fSeedRate').value.trim(),
+      spacing: document.getElementById('fSpacing').value.trim(),
+      tech_category: document.getElementById('fTechCategory').value.trim(),
+      irrigation_method: document.getElementById('fIrrigation').value.trim(),
+      pest_management: document.getElementById('fPest').value.trim(),
+      harvest_cue: document.getElementById('fHarvest').value.trim(),
+      ideal_n: Number(document.getElementById('fIdealN').value),
+      ideal_p: Number(document.getElementById('fIdealP').value),
+      ideal_k: Number(document.getElementById('fIdealK').value),
+      ideal_ph: Number(document.getElementById('fIdealPh').value),
+      ideal_temperature: Number(document.getElementById('fIdealTemp').value),
+      ideal_humidity: Number(document.getElementById('fIdealHum').value),
+      ideal_rainfall: Number(document.getElementById('fIdealRain').value)
+    };
+    try {
+      const res = await adminFetch('/api/admin/crops/' + encodeURIComponent(activeCrop), {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      });
+      const updated = res.crop;
+      const idx = allCrops.findIndex(c => String(c.crop_name).toLowerCase() === activeCrop);
+      if (idx >= 0 && updated) allCrops[idx] = updated;
+      if (applyLiveCrops && updated) applyLiveCrops([updated]);
+      toast.className = 'adm-toast ok';
+      toast.textContent = `✓ Saved "${activeCrop}" to MySQL! Farmer pages (AI Crop Search & Recommendation) now reflect these changes.`;
+      renderCropSidebar(document.getElementById('ceSearchInput').value);
+      updateLivePreview();
+    } catch (err) {
+      toast.className = 'adm-toast err';
+      toast.textContent = '✗ Save failed: ' + err.message;
+    }
+  });
+
+  loadAllCrops();
+})();
+</script>
+</body>
+</html>

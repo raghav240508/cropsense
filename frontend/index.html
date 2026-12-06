@@ -1,0 +1,3141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seed · Rain · Sun — CropSense Smart Farming Journey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/shared.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: #060f0b;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #eef7f0;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #scrollTrack { height: 3000vh; }
+
+  #webglCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Cinematic vignette overlay */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 48%, rgba(3,10,6,0.68) 100%);
+  }
+
+  /* Progress Bar */
+  #progressBar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, #a8eb67, #3ddc84, #ffe082);
+    z-index: 215;
+    box-shadow: 0 0 16px rgba(120, 235, 150, 0.85);
+    transition: width 0.14s ease-out;
+  }
+
+  #landingTools {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .hud-btn {
+    appearance: none;
+    border: 1px solid rgba(155, 225, 93, 0.28);
+    background: rgba(10, 28, 19, 0.78);
+    color: #dff5e4;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  }
+  .hud-btn:hover {
+    background: rgba(24, 58, 38, 0.88);
+    border-color: rgba(155, 225, 93, 0.6);
+    transform: translateY(-1px);
+  }
+  .hud-btn.active {
+    background: rgba(61, 220, 132, 0.24);
+    border-color: #6ee895;
+    color: #baffc9;
+  }
+
+
+  /* Story Copy */
+  .copy {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    text-align: center;
+    pointer-events: none;
+    z-index: 6;
+    width: min(90vw, 680px);
+    opacity: 0;
+    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+    text-shadow: 0 4px 28px rgba(0, 0, 0, 0.75);
+  }
+  .copy.visible {
+    transform: translateX(-50%) translateY(0);
+  }
+  #copy1 { top: 15vh; }
+  #copy2 { top: 14vh; }
+  #copy3 { top: 14vh; }
+  #copy4 { top: 13vh; }
+  #copy5 { top: 15vh; }
+  #copy6 { top: 14vh; }
+
+  .copy h1 {
+    font-size: clamp(1.65rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    background: linear-gradient(100deg, #e8ffd1 0%, #9be15d 45%, #48e596 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.65));
+  }
+  .copy h2 {
+    font-size: clamp(1.3rem, 3vw, 2.1rem);
+    font-weight: 700;
+    color: #d6ffe0;
+    letter-spacing: -0.015em;
+  }
+  .copy p {
+    margin-top: 0.65rem;
+    color: #d9efe0;
+    font-size: clamp(0.92rem, 1.55vw, 1.12rem);
+    line-height: 1.58;
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* 3D Spiral Staircase Perspective Stage for Info Cards */
+  #spiralStage {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    perspective: 1150px;
+    perspective-origin: 50% 48%;
+    overflow: hidden;
+  }
+
+  .info-card {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    width: min(88vw, 490px);
+    opacity: 0;
+    z-index: 7;
+    pointer-events: none;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+    background: linear-gradient(145deg, rgba(9, 27, 18, 0.88), rgba(5, 16, 11, 0.82));
+    border: 1px solid rgba(155, 225, 93, 0.42);
+    border-radius: 22px;
+    padding: 1.55rem 1.8rem;
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  .info-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+  }
+  .info-card .step-num {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: rgba(186, 255, 201, 0.65);
+  }
+  .info-card h3 {
+    font-size: clamp(1.12rem, 2.2vw, 1.42rem);
+    color: #b5f27a;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+  .info-card p {
+    color: #d8eee0;
+    font-size: clamp(0.9rem, 1.5vw, 1.03rem);
+    line-height: 1.6;
+  }
+  .info-card .tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #7df0a0;
+    background: rgba(61, 220, 132, 0.16);
+    border: 1px solid rgba(110, 232, 149, 0.28);
+    padding: 0.24rem 0.65rem;
+    border-radius: 999px;
+  }
+
+
+  /* Bespoke Per-Card Senior-Dev Visual Effects inside Spiral Stage */
+  .info-card {
+    width: min(92vw, 560px);
+    overflow: hidden;
+  }
+  .info-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(120deg, transparent 20%, rgba(155, 225, 93, 0.08) 50%, transparent 80%);
+    transform: translateX(-120%);
+    animation: cardSweep 5.5s ease-in-out infinite;
+  }
+  @keyframes cardSweep {
+    0%, 70% { transform: translateX(-120%); }
+    100%    { transform: translateX(120%); }
+  }
+
+  /* Card 1: 22-Crop Shimmering Pill Cloud */
+  .crop-pill-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 0.75rem;
+  }
+  .crop-pill {
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(155, 225, 93, 0.11);
+    border: 1px solid rgba(155, 225, 93, 0.26);
+    color: #d6f7df;
+    animation: pillPulse 3.6s ease-in-out infinite;
+    animation-delay: calc(var(--d, 0) * 0.14s);
+  }
+  @keyframes pillPulse {
+    0%, 100% { border-color: rgba(155,225,93,0.24); background: rgba(155,225,93,0.10); }
+    50%      { border-color: rgba(155,225,93,0.72); background: rgba(61,220,132,0.22); color: #fff; }
+  }
+
+  /* Card 2: 7-Input Sensor Badges + Live Voice Equalizer + GPS Pulse */
+  .sensor-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 0.7rem;
+  }
+  .sensor-chip {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(155, 225, 93, 0.25);
+    color: #c8f5d4;
+  }
+  .input-modes-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 0.75rem;
+    align-items: center;
+  }
+  .mode-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(61, 220, 132, 0.14);
+    border: 1px solid rgba(110, 232, 149, 0.3);
+    color: #dffae6;
+  }
+  .eq-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+  }
+  .eq-bars i {
+    display: block;
+    width: 2.5px;
+    background: #9be15d;
+    border-radius: 2px;
+    animation: eqBounce 0.9s ease-in-out infinite alternate;
+  }
+  .eq-bars i:nth-child(2) { animation-delay: 0.2s; }
+  .eq-bars i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes eqBounce {
+    from { height: 3px; }
+    to   { height: 11px; }
+  }
+  .gps-ping {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #52f29c;
+    box-shadow: 0 0 0 0 rgba(82, 242, 156, 0.7);
+    animation: gpsRing 1.6s infinite;
+  }
+  @keyframes gpsRing {
+    0%   { box-shadow: 0 0 0 0 rgba(82, 242, 156, 0.7); }
+    70%  { box-shadow: 0 0 0 7px rgba(82, 242, 156, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(82, 242, 156, 0); }
+  }
+
+  /* Card 3: FastAPI /predict Animated Data Pipeline */
+  .api-pipe {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 0.85rem;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(155, 225, 93, 0.22);
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .pipe-node {
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(61, 220, 132, 0.14);
+    border: 1px solid rgba(155, 225, 93, 0.34);
+    color: #d9ffe2;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .pipe-wire {
+    flex: 1;
+    height: 2px;
+    background: rgba(155, 225, 93, 0.28);
+    position: relative;
+    overflow: hidden;
+    min-width: 16px;
+  }
+  .pipe-wire::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -30%;
+    width: 35%;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #a8eb67, #fff);
+    animation: packetFlow 1.6s linear infinite;
+  }
+  @keyframes packetFlow {
+    to { left: 110%; }
+  }
+
+  /* Card 4: Dual Safety Guardrails Scanner */
+  .guard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 0.8rem;
+  }
+  .guard-box {
+    position: relative;
+    overflow: hidden;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(255, 180, 84, 0.09);
+    border: 1px solid rgba(255, 180, 84, 0.38);
+    font-size: 0.74rem;
+    color: #ffe2b3;
+  }
+  .guard-box strong {
+    display: block;
+    color: #ffc56e;
+    margin-bottom: 2px;
+    font-size: 0.76rem;
+  }
+  .guard-box::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #ffb454, transparent);
+    animation: scanLine 2.4s linear infinite;
+  }
+  @keyframes scanLine {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* Card 5: Field Insights Animated Metrics & What-If Slider Bar */
+  .insight-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 0.8rem;
+  }
+  .insight-pill {
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(155, 225, 93, 0.22);
+    font-size: 0.73rem;
+    color: #d0ebd8;
+  }
+  .insight-pill strong {
+    display: block;
+    color: #a8eb67;
+    font-size: 0.78rem;
+    margin-bottom: 3px;
+  }
+  .mini-bar {
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .mini-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #9be15d, #3ddc84, #ffe082);
+    animation: barBreath 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes barBreath {
+    from { width: 58%; }
+    to   { width: 92%; }
+  }
+
+  /* Card 6: Multilingual & Share Chips */
+  .share-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 0.8rem;
+  }
+  .share-chip {
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(155, 225, 93, 0.3);
+    color: #e6fceb;
+  }
+
+  /* Card 7: Next-Stage Holographic Roadmap Border + AI Agent Nodes */
+  #info7 {
+    border: 1.5px solid rgba(125, 240, 160, 0.55);
+    box-shadow: 0 24px 70px rgba(40, 180, 100, 0.28), inset 0 0 28px rgba(155, 225, 93, 0.08);
+  }
+  .roadmap-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 0.8rem;
+  }
+  .road-box {
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(61, 220, 132, 0.1);
+    border: 1px solid rgba(125, 240, 160, 0.32);
+    font-size: 0.74rem;
+    color: #d8f7e1;
+  }
+  .road-box strong {
+    display: block;
+    color: #b8ff85;
+    font-size: 0.78rem;
+    margin-bottom: 3px;
+  }
+  /* Login Role Tabs */
+
+  @media (max-width: 540px) {
+    .guard-grid, .insight-mini-grid, .roadmap-split { grid-template-columns: 1fr; }
+    .api-pipe { flex-wrap: wrap; justify-content: center; }
+    .pipe-wire { display: none; }
+  }
+
+  /* Scroll Hint */
+  #hint {
+    position: fixed;
+    bottom: 4vh;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #b4f07a;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    z-index: 8;
+    text-align: center;
+    transition: opacity 0.4s;
+    pointer-events: none;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+  }
+  #hint::after {
+    content: "";
+    display: block;
+    width: 2px;
+    height: 36px;
+    margin: 9px auto 0;
+    background: linear-gradient(#9be15d, transparent);
+    animation: drip 1.6s infinite;
+  }
+  @keyframes drip {
+    0%   { transform: scaleY(0); transform-origin: top; }
+    50%  { transform: scaleY(1); transform-origin: top; }
+    51%  { transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  /* Final CTA */
+  #cta {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 8;
+    width: min(92vw, 620px);
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+    bottom: 11vh;
+    pointer-events: none;
+    background: rgba(7, 19, 13, 0.72);
+    border: 1px solid rgba(155, 225, 93, 0.3);
+    border-radius: 22px;
+    padding: 1.7rem 1.8rem;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  }
+  #cta h1 {
+    font-size: clamp(1.55rem, 3.8vw, 2.55rem);
+    font-weight: 800;
+    background: linear-gradient(95deg, #d8ffaa, #9be15d, #3ddc84);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  #cta p {
+    margin-top: 0.55rem;
+    color: #d6ecdd;
+    font-size: clamp(0.9rem, 1.55vw, 1.06rem);
+    line-height: 1.5;
+  }
+  #ctaBtn {
+    pointer-events: auto;
+    margin-top: 1.25rem;
+    padding: 0.95rem 2.8rem;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #06140c;
+    background: linear-gradient(95deg, #a8eb67, #3ddc84);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 0 42px rgba(105, 232, 140, 0.45);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  #ctaBtn:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 0 64px rgba(105, 232, 140, 0.72);
+  }
+
+  /* Live Environment Telemetry Pill (bottom-left) */
+  #envTelemetry {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 12;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .tele-chip {
+    background: rgba(7, 19, 13, 0.66);
+    border: 1px solid rgba(155, 225, 93, 0.24);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 0.73rem;
+    color: #bfe4c9;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tele-chip strong {
+    color: #eefbf1;
+    font-weight: 700;
+  }
+
+  /* In-page Smart Farming Modal */
+  #launchModal {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(3, 10, 6, 0.76);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #launchModal.open {
+    display: flex;
+  }
+  .modal-box {
+    width: min(94vw, 480px);
+    background: linear-gradient(160deg, rgba(12, 32, 22, 0.96), rgba(7, 19, 13, 0.98));
+    border: 1px solid rgba(155, 225, 93, 0.38);
+    border-radius: 22px;
+    padding: 1.8rem;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+    text-align: left;
+  }
+  .modal-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #82f2a2;
+    background: rgba(61, 220, 132, 0.15);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 0.75rem;
+  }
+  .modal-box h2 {
+    font-size: 1.5rem;
+    color: #e9ffe0;
+    margin-bottom: 0.45rem;
+  }
+  .modal-box p {
+    font-size: 0.94rem;
+    color: #c5e2cd;
+    line-height: 1.55;
+    margin-bottom: 1.15rem;
+  }
+  .modal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.35rem;
+  }
+  .modal-stat {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(155, 225, 93, 0.18);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .modal-stat .val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #a8eb67;
+  }
+  .modal-stat .lbl {
+    font-size: 0.7rem;
+    color: #a8ccb2;
+    margin-top: 2px;
+  }
+
+
+</style>
+</head>
+<body data-page="home">
+<div id="progressBar"></div>
+<script src="/js/i18n.js"></script>
+<script src="/js/shared-header.js"></script>
+
+<div id="landingView">
+<div id="scrollTrack"></div>
+<canvas id="webglCanvas"></canvas>
+<div id="vignette"></div>
+
+<!-- Landing Scene Utility Capsule (Bottom Right, Outside Global Header) -->
+<div id="landingTools" aria-label="Journey controls">
+  <button id="audioToggleBtn" class="hud-btn" type="button" aria-label="Toggle nature ambience">
+    <span id="audioIcon">🔇</span>
+    <span id="audioLabel">Ambience</span>
+  </button>
+  <button id="autoTourBtn" class="hud-btn" type="button" aria-label="Auto-scroll cinematic tour">
+    <span id="tourIcon">▶</span>
+    <span id="tourLabel">Auto Tour</span>
+  </button>
+</div>
+
+<!-- Live Environment Telemetry -->
+<div id="envTelemetry">
+  <div class="tele-chip">Moisture <strong id="teleMoisture">24%</strong></div>
+  <div class="tele-chip">Sunlight <strong id="teleSun">120 lx</strong></div>
+  <div class="tele-chip">Canopy <strong id="teleHeight">0.0 m</strong></div>
+</div>
+
+<!-- Story Copy -->
+<div class="copy" id="copy1">
+  <h1>Every harvest begins with a seed</h1>
+  <p>Buried, silent, full of promise. Keep scrolling.</p>
+</div>
+<div class="copy" id="copy2">
+  <h1>First, a little rain</h1>
+  <p>Water wakes the seed and cracks its shell open.</p>
+</div>
+<div class="copy" id="copy3">
+  <h1>Then the sun calls it upward</h1>
+  <p>Warmth and light pull the first green shoot toward the sky.</p>
+</div>
+<div class="copy" id="copy4">
+  <h1>And it never stops reaching</h1>
+  <p>Scroll on — this tree towers into the sky, far taller than you expect.</p>
+</div>
+<div class="copy" id="copy5">
+  <h2>But the real story is underground</h2>
+  <p>Dive below the soil to where the roots live.</p>
+</div>
+<div class="copy" id="copy6">
+  <h2>Root depth · Soil health · Growth signals</h2>
+  <p>The whole plant — from tallest leaf to deepest root — in one view.</p>
+</div>
+
+<!-- 3D Spiral Staircase Info Cards Stage (7 Bespoke Animated Feature Showcases) -->
+<div id="spiralStage">
+  <!-- Step 01: CropSense Overview + 22 Supported Crops -->
+  <div class="info-card" id="info1">
+    <div class="info-card-header">
+      <div class="tag">22 Supported Crops</div>
+      <span class="step-num">01 / 07</span>
+    </div>
+    <h3>CropSense: Precision Crop Recommendation</h3>
+    <p>A web-based crop recommendation system that helps farmers choose the most suitable crop for their field across 22 trained crops:</p>
+    <div class="crop-pill-cloud">
+      <span class="crop-pill" style="--d:0">🌾 Rice</span>
+      <span class="crop-pill" style="--d:1">🌽 Maize</span>
+      <span class="crop-pill" style="--d:2">🫘 Chickpea</span>
+      <span class="crop-pill" style="--d:3">🫘 Kidney Beans</span>
+      <span class="crop-pill" style="--d:4">🌱 Pigeon Peas</span>
+      <span class="crop-pill" style="--d:5">🌿 Moth Beans</span>
+      <span class="crop-pill" style="--d:6">🟢 Mung Bean</span>
+      <span class="crop-pill" style="--d:7">⚫ Black Gram</span>
+      <span class="crop-pill" style="--d:8">🥣 Lentil</span>
+      <span class="crop-pill" style="--d:9">🍎 Pomegranate</span>
+      <span class="crop-pill" style="--d:10">🍌 Banana</span>
+      <span class="crop-pill" style="--d:11">🥭 Mango</span>
+      <span class="crop-pill" style="--d:12">🍇 Grapes</span>
+      <span class="crop-pill" style="--d:13">🍉 Watermelon</span>
+      <span class="crop-pill" style="--d:14">🍈 Muskmelon</span>
+      <span class="crop-pill" style="--d:15">🍏 Apple</span>
+      <span class="crop-pill" style="--d:16">🍊 Orange</span>
+      <span class="crop-pill" style="--d:17">🧡 Papaya</span>
+      <span class="crop-pill" style="--d:18">🥥 Coconut</span>
+      <span class="crop-pill" style="--d:19">☁️ Cotton</span>
+      <span class="crop-pill" style="--d:20">🧵 Jute</span>
+      <span class="crop-pill" style="--d:21">☕ Coffee</span>
+    </div>
+  </div>
+
+  <!-- Step 02: 7 Field Inputs & Smart Input Modes -->
+  <div class="info-card" id="info2">
+    <div class="info-card-header">
+      <div class="tag">7 Smart Field Inputs</div>
+      <span class="step-num">02 / 07</span>
+    </div>
+    <h3>Type, Speak, Load Sample, or Autofill Weather</h3>
+    <p>Enter seven soil and climate measurements—manually, via voice input in English, Telugu, or Hindi, from a sample crop profile, or by autofilling local temperature &amp; humidity.</p>
+    <div class="sensor-row">
+      <span class="sensor-chip">N · Nitrogen</span>
+      <span class="sensor-chip">P · Phosphorus</span>
+      <span class="sensor-chip">K · Potassium</span>
+      <span class="sensor-chip">pH · Soil pH</span>
+      <span class="sensor-chip">🌡 Temp</span>
+      <span class="sensor-chip">💧 Humidity</span>
+      <span class="sensor-chip">🌧 Rainfall</span>
+    </div>
+    <div class="input-modes-bar">
+      <span class="mode-badge"><span class="eq-bars"><i></i><i></i><i></i></span> Voice (EN / తె / हि)</span>
+      <span class="mode-badge"><span class="gps-ping"></span> GPS Weather Autofill</span>
+      <span class="mode-badge">📋 22 Sample Profiles</span>
+    </div>
+  </div>
+
+  <!-- Step 03: FastAPI /predict ML Engine + Resilient Offline Fallback -->
+  <div class="info-card" id="info3">
+    <div class="info-card-header">
+      <div class="tag">FastAPI ML Pipeline</div>
+      <span class="step-num">03 / 07</span>
+    </div>
+    <h3>Instant Classification &amp; Top-3 Ranked Crops</h3>
+    <p>Sends field values to a FastAPI backend at <code>/predict</code>, where the trained ML model returns the best crop, confidence score, and top 3 alternatives—with a built-in nearest-profile fallback if offline.</p>
+    <div class="api-pipe">
+      <div class="pipe-node">7 Inputs</div>
+      <div class="pipe-wire"></div>
+      <div class="pipe-node">POST /predict</div>
+      <div class="pipe-wire"></div>
+      <div class="pipe-node">Top 3 + %</div>
+    </div>
+    <div class="input-modes-bar">
+      <span class="mode-badge">⚡ Trained ML Classifier</span>
+      <span class="mode-badge">🛡 Nearest-Profile Fallback</span>
+    </div>
+  </div>
+
+  <!-- Step 04: Dual Safety Guardrails -->
+  <div class="info-card" id="info4">
+    <div class="info-card-header">
+      <div class="tag">Built-In Safety Guardrails</div>
+      <span class="step-num">04 / 07</span>
+    </div>
+    <h3>Honest Warnings Before Every Decision</h3>
+    <p>Before displaying results, CropSense validates every input so farmers are never misled by out-of-distribution readings or low-confidence guesses.</p>
+    <div class="guard-grid">
+      <div class="guard-box">
+        <strong>⚠ Out-of-Range Check</strong>
+        Flags any value outside the model’s trained soil &amp; weather bounds.
+      </div>
+      <div class="guard-box">
+        <strong>⚠ &lt; 60% Confidence Guard</strong>
+        Triggers a second advisory alert when prediction certainty drops below 60%.
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 05: Deep Field Insights, Stability & What-If Rainfall -->
+  <div class="info-card" id="info5">
+    <div class="info-card-header">
+      <div class="tag">Explainable Field Insights</div>
+      <span class="step-num">05 / 07</span>
+    </div>
+    <h3>Understand Why &amp; Plan Every Nutrient</h3>
+    <p>Every recommendation unlocks actionable agronomy insights so you can verify stability, balance fertilizers, and test rainfall scenarios.</p>
+    <div class="insight-mini-grid">
+      <div class="insight-pill"><strong>📊 ±5% Stability Test</strong>Verifies if recommendation holds across ±5% shifts.</div>
+      <div class="insight-pill"><strong>🧪 N-P-K Fertilizer Plan</strong>Compares your soil vs. ideal crop range.</div>
+      <div class="insight-pill"><strong>🎯 Field–Crop Fit Score</strong>Clear 0–100 compatibility score.<div class="mini-bar"><i></i></div></div>
+      <div class="insight-pill"><strong>🌧 What-If Rainfall Slider</strong>See the exact rainfall where the best crop changes.</div>
+    </div>
+  </div>
+
+  <!-- Step 06: Multilingual & One-Tap Field Sharing -->
+  <div class="info-card" id="info6">
+    <div class="info-card-header">
+      <div class="tag">Accessible &amp; Shareable</div>
+      <span class="step-num">06 / 07</span>
+    </div>
+    <h3>Built for Every Farmer, Ready to Share</h3>
+    <p>Switch seamlessly between English, Telugu, and Hindi, then export or share your complete crop recommendation report in one tap.</p>
+    <div class="share-chip-row">
+      <span class="share-chip">🌐 English · తెలుగు · हिन्दी</span>
+      <span class="share-chip">📄 Download PDF</span>
+      <span class="share-chip">💬 Share on WhatsApp</span>
+      <span class="share-chip">🔊 Read Aloud</span>
+    </div>
+  </div>
+
+  <!-- Step 07: Next Stage — Role-Based Logins & AI Reasoning Agent -->
+  <div class="info-card" id="info7">
+    <div class="info-card-header">
+      <div class="tag">Next Stage · Roadmap</div>
+      <span class="step-num">07 / 07</span>
+    </div>
+    <h3>User &amp; Admin Portals + Autonomous Crop AI Agent</h3>
+    <p>The next evolution expands CropSense with dedicated roles and an intelligent reasoning agent that turns predictions into a complete growing kit.</p>
+    <div class="roadmap-split">
+      <div class="road-box">
+        <strong>🔐 User &amp; Admin Logins</strong>
+        Separate farmer &amp; admin portals where admins manage live crop status and team information.
+      </div>
+      <div class="road-box">
+        <strong>🤖 Crop AI Agent</strong>
+        Reasons over field data to list the exact seeds, fertilizers, and items needed to grow the crop.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Final CTA -->
+<div id="cta">
+  <h1>Grow Smarter with AI</h1>
+  <p>Soil analysis, climate insights and crop prediction — all in one place.</p>
+  <button id="ctaBtn" type="button">🌱 Start Smart Farming</button>
+</div>
+
+<div id="hint">Scroll to begin</div>
+
+<div id="launchModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-badge">Smart Farming AI Ready</div>
+    <h2 id="modalTitle">Field Intelligence Activated</h2>
+    <p>Your soil moisture profile, towering canopy light capture, and deep-root nutrient absorption signals are synchronized for precision crop planning.</p>
+    <div class="modal-grid">
+      <div class="modal-stat"><div class="val">91%</div><div class="lbl">Soil Health</div></div>
+      <div class="modal-stat"><div class="val">74.0 m</div><div class="lbl">Canopy Reach</div></div>
+      <div class="modal-stat"><div class="val">6.8 m</div><div class="lbl">Root Depth</div></div>
+    </div>
+    <div class="modal-actions">
+      <button id="replayBtn" class="btn-secondary" type="button">Replay Journey</button>
+      <button id="closeModalBtn" class="btn-primary" type="button">Continue Exploring</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /#landingView -->
+
+
+<script>
+(function () {
+
+  /* =========================================================================
+     MATH & SEEDED RNG UTILITIES
+     ========================================================================= */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp  = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const easeInOut = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const fadeRange = (p, a, b, c, d) => smoothstep(a, b, p) * (1 - smoothstep(c, d, p));
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rng = mulberry32(20260417);
+
+  /* =========================================================================
+     DOM REFERENCES
+     ========================================================================= */
+  const canvas = document.getElementById('webglCanvas');
+  const track = document.getElementById('scrollTrack');
+  const progressBar = document.getElementById('progressBar');
+  const hintEl = document.getElementById('hint');
+  const ctaEl = document.getElementById('cta');
+  const ctaBtn = document.getElementById('ctaBtn');
+  const launchModal = document.getElementById('launchModal');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const audioToggleBtn = document.getElementById('audioToggleBtn');
+  const audioIcon = document.getElementById('audioIcon');
+  const audioLabel = document.getElementById('audioLabel');
+  const autoTourBtn = document.getElementById('autoTourBtn');
+  const tourIcon = document.getElementById('tourIcon');
+  const tourLabel = document.getElementById('tourLabel');
+  const teleMoisture = document.getElementById('teleMoisture');
+  const teleSun = document.getElementById('teleSun');
+  const teleHeight = document.getElementById('teleHeight');
+
+  /* =========================================================================
+     WEBGL RENDERER, SCENE, CAMERA
+     ========================================================================= */
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance'
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0c1a16, 0.0085);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 650);
+  camera.position.set(0, 1.0, 5.2);
+
+  /* =========================================================================
+     PROCEDURAL PBR CANVAS TEXTURES (AAA BARK, BOTANICAL LEAVES, SOIL, GLOW)
+     ========================================================================= */
+  function createBarkTextures() {
+    const w = 512, h = 512;
+    const diffC = document.createElement('canvas');
+    diffC.width = w; diffC.height = h;
+    const dCtx = diffC.getContext('2d');
+
+    const bumpC = document.createElement('canvas');
+    bumpC.width = w; bumpC.height = h;
+    const bCtx = bumpC.getContext('2d');
+
+    dCtx.fillStyle = '#3c2b1e';
+    dCtx.fillRect(0, 0, w, h);
+    bCtx.fillStyle = '#707070';
+    bCtx.fillRect(0, 0, w, h);
+
+    const bRng = mulberry32(9911);
+    for (let i = 0; i < 420; i++) {
+      const x = bRng() * w;
+      const y = bRng() * h;
+      const rw = 3 + bRng() * 14;
+      const rh = 45 + bRng() * 190;
+      const isDark = bRng() < 0.45;
+      const shade = isDark ? (26 + Math.floor(bRng() * 24)) : (68 + Math.floor(bRng() * 38));
+      dCtx.fillStyle = isDark
+        ? `rgba(${shade}, ${Math.floor(shade * 0.74)}, ${Math.floor(shade * 0.52)}, 0.72)`
+        : `rgba(${shade + 18}, ${shade + 4}, ${Math.floor(shade * 0.72)}, 0.55)`;
+      dCtx.fillRect(x, y, rw, rh);
+      if (y + rh > h) dCtx.fillRect(x, y - h, rw, rh);
+
+      const bVal = isDark ? (18 + Math.floor(bRng() * 45)) : (155 + Math.floor(bRng() * 85));
+      bCtx.fillStyle = `rgba(${bVal},${bVal},${bVal},0.65)`;
+      bCtx.fillRect(x, y, rw, rh);
+      if (y + rh > h) bCtx.fillRect(x, y - h, rw, rh);
+    }
+
+    for (let i = 0; i < 160; i++) {
+      const x = bRng() * w;
+      const y = bRng() * h;
+      dCtx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
+      dCtx.lineWidth = 1 + bRng() * 2.4;
+      dCtx.beginPath();
+      dCtx.moveTo(x, y);
+      dCtx.bezierCurveTo(x + (bRng() - 0.5) * 14, y + 35, x + (bRng() - 0.5) * 14, y + 70, x + (bRng() - 0.5) * 10, y + 110);
+      dCtx.stroke();
+
+      bCtx.strokeStyle = 'rgba(0,0,0,0.85)';
+      bCtx.lineWidth = 2 + bRng() * 2;
+      bCtx.beginPath();
+      bCtx.moveTo(x, y);
+      bCtx.lineTo(x + (bRng() - 0.5) * 8, y + 110);
+      bCtx.stroke();
+    }
+    for (let i = 0; i < 95; i++) {
+      const x = bRng() * w;
+      const y = bRng() * h;
+      const r = 3 + bRng() * 9;
+      const g = dCtx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(92, 118, 72, 0.34)');
+      g.addColorStop(1, 'rgba(92, 118, 72, 0)');
+      dCtx.fillStyle = g;
+      dCtx.beginPath();
+      dCtx.arc(x, y, r, 0, Math.PI * 2);
+      dCtx.fill();
+    }
+
+    const diffTex = new THREE.CanvasTexture(diffC);
+    diffTex.wrapS = diffTex.wrapT = THREE.RepeatWrapping;
+    diffTex.repeat.set(2, 7);
+    diffTex.encoding = THREE.sRGBEncoding;
+
+    const bumpTex = new THREE.CanvasTexture(bumpC);
+    bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+    bumpTex.repeat.set(2, 7);
+
+    return { diffTex, bumpTex };
+  }
+
+  function createBotanicalLeafClusterTexture() {
+    const s = 512;
+    const c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, s, s);
+
+    ctx.strokeStyle = '#3a2b1a';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(s * 0.5, s * 0.94);
+    ctx.quadraticCurveTo(s * 0.48, s * 0.55, s * 0.51, s * 0.14);
+    ctx.stroke();
+
+    function drawSingleLeaf(cx, cy, len, wid, angle, hueShift) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, -len);
+      grad.addColorStop(0, `hsl(${108 + hueShift}, 46%, 24%)`);
+      grad.addColorStop(0.55, `hsl(${114 + hueShift}, 52%, 34%)`);
+      grad.addColorStop(1, `hsl(${96 + hueShift}, 58%, 46%)`);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-wid, -len * 0.25, -wid * 0.9, -len * 0.75, 0, -len);
+      ctx.bezierCurveTo(wid * 0.9, -len * 0.75, wid, -len * 0.25, 0, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(20, 48, 18, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(182, 232, 130, 0.52)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -3);
+      ctx.lineTo(0, -len * 0.88);
+      ctx.stroke();
+
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = 'rgba(165, 222, 118, 0.36)';
+      for (let v = 1; v <= 4; v++) {
+        const vy = -len * (v * 0.19);
+        const vw = wid * (0.58 - v * 0.09);
+        ctx.beginPath();
+        ctx.moveTo(0, vy);
+        ctx.lineTo(-vw, vy - len * 0.11);
+        ctx.moveTo(0, vy);
+        ctx.lineTo(vw, vy - len * 0.11);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const leaves = [
+      [0.50, 0.80, 128, 42, -1.18, -4],
+      [0.50, 0.80, 128, 42,  1.15,  3],
+      [0.49, 0.65, 145, 48, -0.92,  6],
+      [0.51, 0.64, 145, 48,  0.90, -2],
+      [0.49, 0.48, 148, 46, -0.68,  2],
+      [0.51, 0.47, 148, 46,  0.66,  8],
+      [0.50, 0.34, 135, 42, -0.42, -5],
+      [0.50, 0.34, 135, 42,  0.40,  4],
+      [0.51, 0.24, 128, 40,  0.02,  7],
+      [0.37, 0.56, 118, 38, -1.42, -6],
+      [0.63, 0.56, 118, 38,  1.42,  5],
+      [0.38, 0.38, 115, 36, -0.85,  9],
+      [0.62, 0.38, 115, 36,  0.85, -3],
+      [0.44, 0.68, 110, 36, -0.45,  4],
+      [0.56, 0.68, 110, 36,  0.45, -4],
+      [0.45, 0.44, 110, 35, -0.18,  6],
+      [0.55, 0.44, 110, 35,  0.18,  0]
+    ];
+    leaves.forEach(([x, y, l, w, a, h]) => drawSingleLeaf(x * s, y * s, l, w, a, h));
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createSoilTextures() {
+    const w = 512, h = 512;
+    const diffC = document.createElement('canvas');
+    diffC.width = w; diffC.height = h;
+    const dCtx = diffC.getContext('2d');
+
+    const bumpC = document.createElement('canvas');
+    bumpC.width = w; bumpC.height = h;
+    const bCtx = bumpC.getContext('2d');
+
+    dCtx.fillStyle = '#38271a';
+    dCtx.fillRect(0, 0, w, h);
+    bCtx.fillStyle = '#808080';
+    bCtx.fillRect(0, 0, w, h);
+
+    const sRng = mulberry32(4421);
+    for (let i = 0; i < 3200; i++) {
+      const x = sRng() * w;
+      const y = sRng() * h;
+      const r = 1 + sRng() * 5.5;
+      const tone = 24 + Math.floor(sRng() * 58);
+      dCtx.fillStyle = `rgba(${tone + 14}, ${Math.floor(tone * 0.85)}, ${Math.floor(tone * 0.6)}, 0.7)`;
+      dCtx.beginPath();
+      dCtx.arc(x, y, r, 0, Math.PI * 2);
+      dCtx.fill();
+
+      const b = 30 + Math.floor(sRng() * 200);
+      bCtx.fillStyle = `rgba(${b},${b},${b},0.65)`;
+      bCtx.beginPath();
+      bCtx.arc(x, y, r, 0, Math.PI * 2);
+      bCtx.fill();
+    }
+    for (let i = 0; i < 140; i++) {
+      const x = sRng() * w;
+      const y = sRng() * h;
+      const rx = 2 + sRng() * 5;
+      const ry = 1.5 + sRng() * 3.5;
+      dCtx.fillStyle = `rgba(${96 + Math.floor(sRng() * 45)}, ${88 + Math.floor(sRng() * 40)}, ${78 + Math.floor(sRng() * 35)}, 0.65)`;
+      dCtx.beginPath();
+      dCtx.ellipse(x, y, rx, ry, sRng() * Math.PI, 0, Math.PI * 2);
+      dCtx.fill();
+    }
+
+    const diffTex = new THREE.CanvasTexture(diffC);
+    diffTex.wrapS = diffTex.wrapT = THREE.RepeatWrapping;
+    diffTex.repeat.set(12, 12);
+    diffTex.encoding = THREE.sRGBEncoding;
+
+    const bumpTex = new THREE.CanvasTexture(bumpC);
+    bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+    bumpTex.repeat.set(12, 12);
+
+    return { diffTex, bumpTex };
+  }
+
+  function createSoilStrataTexture() {
+    const w = 512, h = 512;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0.00, '#46311f');
+    grad.addColorStop(0.14, '#362315');
+    grad.addColorStop(0.42, '#27190f');
+    grad.addColorStop(0.75, '#19110a');
+    grad.addColorStop(1.00, '#0d0906');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    const r = mulberry32(7733);
+    for (let i = 0; i < 34; i++) {
+      const y = (i / 34) * h;
+      ctx.strokeStyle = `rgba(92, 65, 42, ${0.08 + r() * 0.14})`;
+      ctx.lineWidth = 2 + r() * 8;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= w; x += 32) {
+        ctx.lineTo(x, y + Math.sin(x * 0.02 + i) * 7 + (r() - 0.5) * 4);
+      }
+      ctx.stroke();
+    }
+    for (let i = 0; i < 650; i++) {
+      const x = r() * w;
+      const y = r() * h;
+      const rad = 1 + r() * 4.5;
+      const v = 35 + Math.floor(r() * 55);
+      ctx.fillStyle = `rgba(${v + 12}, ${v}, ${Math.floor(v * 0.8)}, 0.45)`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rad * 1.4, rad * 0.85, r() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createSoftRadialTexture(innerColor, midColor, outerColor) {
+    const s = 256;
+    const c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, innerColor);
+    g.addColorStop(0.45, midColor);
+    g.addColorStop(1, outerColor);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createCloudPuffTexture() {
+    const s = 256;
+    const c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, s, s);
+    const r = mulberry32(3141);
+    for (let i = 0; i < 24; i++) {
+      const px = s * 0.5 + (r() - 0.5) * s * 0.48;
+      const py = s * 0.52 + (r() - 0.5) * s * 0.28;
+      const rad = s * (0.16 + r() * 0.22);
+      const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
+      g.addColorStop(0, 'rgba(220, 232, 238, 0.32)');
+      g.addColorStop(0.6, 'rgba(175, 194, 205, 0.14)');
+      g.addColorStop(1, 'rgba(140, 160, 175, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createGodRayTexture() {
+    const w = 128, h = 512;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255, 224, 145, 0.32)');
+    g.addColorStop(0.45, 'rgba(255, 205, 115, 0.13)');
+    g.addColorStop(1, 'rgba(255, 190, 95, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = 'destination-in';
+    const hg = ctx.createLinearGradient(0, 0, w, 0);
+    hg.addColorStop(0, 'rgba(0,0,0,0)');
+    hg.addColorStop(0.5, 'rgba(0,0,0,1)');
+    hg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 0, w, h);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  const barkTex = createBarkTextures();
+  const leafClusterTex = createBotanicalLeafClusterTexture();
+  const soilTex = createSoilTextures();
+  const strataTex = createSoilStrataTexture();
+  const glowTex = createSoftRadialTexture('rgba(255,244,190,1)', 'rgba(255,205,100,0.45)', 'rgba(255,170,40,0)');
+  const sunGlowTex = createSoftRadialTexture('rgba(255,253,235,1)', 'rgba(255,214,120,0.65)', 'rgba(255,155,40,0)');
+  const cloudTex = createCloudPuffTexture();
+  const godRayTex = createGodRayTexture();
+
+  /* =========================================================================
+     DYNAMIC ATMOSPHERIC SKY DOME (CUSTOM GLSL SHADER)
+     ========================================================================= */
+  const skyUniforms = {
+    uTopColor:     { value: new THREE.Color(0x06131a) },
+    uHorizonColor: { value: new THREE.Color(0x162d28) },
+    uSunColor:     { value: new THREE.Color(0xffc966) },
+    uSunDir:       { value: new THREE.Vector3(0.45, 0.15, -0.88).normalize() },
+    uSunStrength:  { value: 0.1 }
+  };
+
+  const skyGeo = new THREE.SphereGeometry(520, 32, 24);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: skyUniforms,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uTopColor;
+      uniform vec3 uHorizonColor;
+      uniform vec3 uSunColor;
+      uniform vec3 uSunDir;
+      uniform float uSunStrength;
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 dir = normalize(vWorldPos);
+        float h = clamp(dir.y * 1.35 + 0.08, 0.0, 1.0);
+        vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.62));
+        float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+        float mie = pow(sunDot, 7.0) * 0.45 + pow(sunDot, 64.0) * 0.95;
+        col += uSunColor * mie * uSunStrength;
+        if (dir.y < -0.02) {
+          col = mix(col, vec3(0.04, 0.028, 0.018), smoothstep(-0.02, -0.25, dir.y));
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+  scene.add(skyMesh);
+
+  /* =========================================================================
+     LIGHTING RIG (SCALED FOR COLOSSAL ~74m ANCIENT TREE)
+     ========================================================================= */
+  const hemiLight = new THREE.HemisphereLight(0x6c9eb8, 0x261d14, 0.65);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xffdfb0, 0.9);
+  sunLight.position.set(36, 56, -42);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 220;
+  sunLight.shadow.camera.left = -46;
+  sunLight.shadow.camera.right = 46;
+  sunLight.shadow.camera.top = 92;
+  sunLight.shadow.camera.bottom = -12;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+
+  const fillLight = new THREE.DirectionalLight(0x88c8a2, 0.48);
+  fillLight.position.set(-24, 34, 38);
+  scene.add(fillLight);
+
+  const rootLight1 = new THREE.PointLight(0xffcb70, 0.0, 24, 1.5);
+  rootLight1.position.set(0, -3.5, 5.0);
+  scene.add(rootLight1);
+
+  const rootLight2 = new THREE.PointLight(0x5ae08e, 0.0, 20, 1.6);
+  rootLight2.position.set(-3.2, -6.2, 3.6);
+  scene.add(rootLight2);
+
+  /* =========================================================================
+     SUN CORONA & VOLUMETRIC GOD RAYS
+     ========================================================================= */
+  const sunGroup = new THREE.Group();
+  const sunCoreSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlowTex,
+    color: 0xfff3d0,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }));
+  sunCoreSprite.scale.set(42, 42, 1);
+  sunGroup.add(sunCoreSprite);
+
+  const sunHaloSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlowTex,
+    color: 0xffb347,
+    transparent: true,
+    opacity: 0.48,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }));
+  sunHaloSprite.scale.set(96, 96, 1);
+  sunGroup.add(sunHaloSprite);
+  sunGroup.position.set(42, -10, -125);
+  scene.add(sunGroup);
+
+  const godRaysGroup = new THREE.Group();
+  const godRayMat = new THREE.MeshBasicMaterial({
+    map: godRayTex,
+    color: 0xffdf94,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const godRayPlanes = [];
+  for (let i = 0; i < 7; i++) {
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(11.0 + i * 2.2, 118), godRayMat);
+    plane.position.set(-12 + i * 5.6, 42, -14 - (i % 3) * 5.0);
+    plane.rotation.z = -0.34;
+    plane.rotation.y = (i - 3) * 0.14;
+    godRaysGroup.add(plane);
+    godRayPlanes.push(plane);
+  }
+  scene.add(godRaysGroup);
+
+  /* =========================================================================
+     TERRAIN, SOIL CROSS-SECTION CUTAWAY & DISTANT HILLS
+     ========================================================================= */
+  const terrainGeo = new THREE.PlaneGeometry(180, 130, 100, 76);
+  terrainGeo.rotateX(-Math.PI / 2);
+  const tPos = terrainGeo.attributes.position;
+  for (let i = 0; i < tPos.count; i++) {
+    const x = tPos.getX(i);
+    const z = tPos.getZ(i) - 64.5;
+    tPos.setZ(i, z);
+    const dist = Math.hypot(x, z);
+    let y = 0;
+    if (dist > 4.2) {
+      const hillFactor = smoothstep(4.2, 34, dist);
+      y += (Math.sin(x * 0.07) * Math.cos(z * 0.065) * 4.2 + Math.sin(x * 0.18 + z * 0.15) * 0.8) * hillFactor;
+      if (z < -24) y += smoothstep(-24, -95, z) * 9.5;
+    } else {
+      y = Math.cos(dist * 0.72) * 0.09;
+    }
+    if (z > -1.8 && Math.abs(x) < 16) {
+      y *= smoothstep(0.5, -1.8, z);
+    }
+    tPos.setY(i, y);
+  }
+  terrainGeo.computeVertexNormals();
+
+  const terrainMat = new THREE.MeshStandardMaterial({
+    map: soilTex.diffTex,
+    bumpMap: soilTex.bumpTex,
+    bumpScale: 0.16,
+    color: 0x8a7058,
+    roughness: 0.92,
+    metalness: 0.04
+  });
+  const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+  terrainMesh.receiveShadow = true;
+  scene.add(terrainMesh);
+
+  const frontSoilGeo = new THREE.PlaneGeometry(120, 42, 48, 24);
+  frontSoilGeo.rotateX(-Math.PI / 2);
+  frontSoilGeo.translate(0, -0.02, 21.4);
+  const frontSoilMat = terrainMat.clone();
+  frontSoilMat.transparent = true;
+  frontSoilMat.opacity = 1;
+  const frontSoilMesh = new THREE.Mesh(frontSoilGeo, frontSoilMat);
+  frontSoilMesh.receiveShadow = true;
+  scene.add(frontSoilMesh);
+
+  const cutawayGeo = new THREE.PlaneGeometry(66, 26, 36, 18);
+  const cPos = cutawayGeo.attributes.position;
+  for (let i = 0; i < cPos.count; i++) {
+    const x = cPos.getX(i);
+    const y = cPos.getY(i);
+    cPos.setZ(i, Math.sin(x * 0.42) * 0.15 + Math.cos(y * 0.55) * 0.12);
+  }
+  cutawayGeo.computeVertexNormals();
+  const cutawayMat = new THREE.MeshStandardMaterial({
+    map: strataTex,
+    bumpMap: soilTex.bumpTex,
+    bumpScale: 0.22,
+    roughness: 0.95,
+    metalness: 0.02
+  });
+  const cutawayMesh = new THREE.Mesh(cutawayGeo, cutawayMat);
+  cutawayMesh.position.set(0, -13.0, -0.95);
+  scene.add(cutawayMesh);
+
+  /* =========================================================================
+     SWAYING 3D GRASS BLADES & MOSSY FIELD STONES
+     ========================================================================= */
+  const GRASS_COUNT = 2600;
+  const bladeGeo = new THREE.PlaneGeometry(0.055, 0.52, 1, 3);
+  bladeGeo.translate(0, 0.26, 0);
+  const bPos = bladeGeo.attributes.position;
+  for (let i = 0; i < bPos.count; i++) {
+    const y = bPos.getY(i);
+    const t = y / 0.52;
+    bPos.setX(i, bPos.getX(i) * (1 - t * 0.88));
+    bPos.setZ(i, t * t * 0.14);
+  }
+  bladeGeo.computeVertexNormals();
+
+  const grassMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.72,
+    metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+  const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, GRASS_COUNT);
+  grassMesh.receiveShadow = true;
+  const grassTransforms = [];
+  const dummy = new THREE.Object3D();
+  const tmpColor = new THREE.Color();
+
+  for (let i = 0; i < GRASS_COUNT; i++) {
+    const r = 1.15 + Math.pow(rng(), 0.72) * 26;
+    const ang = rng() * Math.PI * 2;
+    const gx = Math.cos(ang) * r;
+    const gz = Math.sin(ang) * r - 1.5;
+    if (gz > 0.3 && Math.abs(gx) < 12) {
+      grassTransforms.push({ x: gx, y: -50, z: gz, s: 0.01, ry: 0, phase: 0 });
+      dummy.position.set(gx, -50, gz);
+      dummy.scale.setScalar(0.01);
+      dummy.updateMatrix();
+      grassMesh.setMatrixAt(i, dummy.matrix);
+      continue;
+    }
+    const gy = (r > 4.2)
+      ? (Math.sin(gx * 0.07) * Math.cos(gz * 0.065) * 4.2 + Math.sin(gx * 0.18 + gz * 0.15) * 0.8) * smoothstep(4.2, 34, r)
+      : Math.cos(r * 0.72) * 0.04;
+    const sc = 0.6 + rng() * 1.25;
+    const ry = rng() * Math.PI * 2;
+    const phase = rng() * Math.PI * 2;
+    grassTransforms.push({ x: gx, y: gy - 0.02, z: gz, s: sc, ry, phase });
+
+    dummy.position.set(gx, gy - 0.02, gz);
+    dummy.rotation.set(0, ry, 0);
+    dummy.scale.set(sc, sc * (0.75 + rng() * 0.6), sc);
+    dummy.updateMatrix();
+    grassMesh.setMatrixAt(i, dummy.matrix);
+
+    tmpColor.setHSL(0.26 + (rng() - 0.5) * 0.06, 0.45 + rng() * 0.18, 0.22 + rng() * 0.14);
+    grassMesh.setColorAt(i, tmpColor);
+  }
+  grassMesh.instanceMatrix.needsUpdate = true;
+  if (grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
+  scene.add(grassMesh);
+
+  const rockGeo = new THREE.DodecahedronGeometry(0.26, 1);
+  const rockPos = rockGeo.attributes.position;
+  for (let i = 0; i < rockPos.count; i++) {
+    const vx = rockPos.getX(i), vy = rockPos.getY(i), vz = rockPos.getZ(i);
+    const n = 0.85 + Math.sin(vx * 9 + vy * 7) * 0.14;
+    rockPos.setXYZ(i, vx * n * 1.2, vy * n * 0.68, vz * n);
+  }
+  rockGeo.computeVertexNormals();
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x5d574f, roughness: 0.92, bumpMap: soilTex.bumpTex, bumpScale: 0.08 });
+  const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, 42);
+  rockInst.castShadow = true;
+  rockInst.receiveShadow = true;
+  for (let i = 0; i < 42; i++) {
+    const r = 2.1 + rng() * 15;
+    const a = Math.PI + (rng() - 0.5) * Math.PI * 1.15;
+    dummy.position.set(Math.cos(a) * r, -0.02, Math.sin(a) * r);
+    dummy.rotation.set(rng() * 0.4, rng() * Math.PI, rng() * 0.4);
+    dummy.scale.setScalar(0.5 + rng() * 1.65);
+    dummy.updateMatrix();
+    rockInst.setMatrixAt(i, dummy.matrix);
+  }
+  rockInst.instanceMatrix.needsUpdate = true;
+  scene.add(rockInst);
+
+  /* =========================================================================
+     VOLUMETRIC STORM CLOUDS & HIGH-ALTITUDE MIST CLOUDS
+     ========================================================================= */
+  const cloudGroup = new THREE.Group();
+  const cloudMats = [];
+  for (let i = 0; i < 28; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: cloudTex,
+      color: 0x9ab0bc,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    cloudMats.push(mat);
+    const sp = new THREE.Sprite(mat);
+    const cx = (rng() - 0.5) * 110;
+    const cy = 24 + rng() * 48;
+    const cz = -34 - rng() * 48;
+    sp.position.set(cx, cy, cz);
+    const sc = 22 + rng() * 26;
+    sp.scale.set(sc * 1.6, sc * 0.72, 1);
+    sp.userData = { baseX: cx, speed: 0.28 + rng() * 0.38 };
+    cloudGroup.add(sp);
+  }
+  scene.add(cloudGroup);
+
+  /* =========================================================================
+     REALISTIC 3D RAIN STREAKS & GROUND SPLASH RINGS
+     ========================================================================= */
+  const RAIN_COUNT = 2400;
+  const rainPositions = new Float32Array(RAIN_COUNT * 6);
+  const rainSpeeds = new Float32Array(RAIN_COUNT);
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    const x = (rng() - 0.5) * 28;
+    const y = rng() * 18;
+    const z = (rng() - 0.5) * 22;
+    const len = 0.38 + rng() * 0.42;
+    rainPositions[i * 6]     = x;
+    rainPositions[i * 6 + 1] = y;
+    rainPositions[i * 6 + 2] = z;
+    rainPositions[i * 6 + 3] = x - 0.07;
+    rainPositions[i * 6 + 4] = y - len;
+    rainPositions[i * 6 + 5] = z;
+    rainSpeeds[i] = 14 + rng() * 9;
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+  const rainMat = new THREE.LineBasicMaterial({
+    color: 0xcbe4ff,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  scene.add(rainLines);
+
+  const SPLASH_COUNT = 42;
+  const splashGeo = new THREE.RingGeometry(0.04, 0.085, 16);
+  splashGeo.rotateX(-Math.PI / 2);
+  const splashGroup = new THREE.Group();
+  const splashes = [];
+  for (let i = 0; i < SPLASH_COUNT; i++) {
+    const m = new THREE.MeshBasicMaterial({
+      color: 0xd0eaff,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const mesh = new THREE.Mesh(splashGeo, m);
+    mesh.position.set((rng() - 0.5) * 14, 0.04, (rng() - 0.5) * 10 - 1.5);
+    mesh.userData = { phase: rng(), speed: 1.4 + rng() * 1.2 };
+    splashGroup.add(mesh);
+    splashes.push(mesh);
+  }
+  scene.add(splashGroup);
+
+  /* =========================================================================
+     HERO 3D BOTANICAL SEED (RIBBED ALMOND/TEARDROP SHELL + EMERGING SPROUT)
+     ========================================================================= */
+  function createSeedCoatTextures() {
+    const w = 256, h = 256;
+    const diffC = document.createElement('canvas');
+    diffC.width = w; diffC.height = h;
+    const dCtx = diffC.getContext('2d');
+
+    const bumpC = document.createElement('canvas');
+    bumpC.width = w; bumpC.height = h;
+    const bCtx = bumpC.getContext('2d');
+
+    // Warm chestnut-mahogany gradient from woody base to pointed tip
+    const grad = dCtx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0.00, '#5a3418');
+    grad.addColorStop(0.32, '#8b572a');
+    grad.addColorStop(0.72, '#6e3f1c');
+    grad.addColorStop(1.00, '#3a200e');
+    dCtx.fillStyle = grad;
+    dCtx.fillRect(0, 0, w, h);
+
+    bCtx.fillStyle = '#7c7c7c';
+    bCtx.fillRect(0, 0, w, h);
+
+    const sr = mulberry32(5588);
+    // Natural longitudinal botanical striations & fibrous ridges
+    for (let i = 0; i < 64; i++) {
+      const x = (i / 64) * w + (sr() - 0.5) * 3;
+      const dark = i % 2 === 0;
+      dCtx.strokeStyle = dark
+        ? `rgba(38, 19, 8, ${0.28 + sr() * 0.32})`
+        : `rgba(182, 128, 72, ${0.22 + sr() * 0.28})`;
+      dCtx.lineWidth = 1.2 + sr() * 2.4;
+      dCtx.beginPath();
+      dCtx.moveTo(x, 0);
+      dCtx.bezierCurveTo(x + (sr() - 0.5) * 6, h * 0.35, x + (sr() - 0.5) * 6, h * 0.7, x, h);
+      dCtx.stroke();
+
+      bCtx.strokeStyle = dark ? 'rgba(30,30,30,0.75)' : 'rgba(210,210,210,0.65)';
+      bCtx.lineWidth = 1.5 + sr() * 2.2;
+      bCtx.beginPath();
+      bCtx.moveTo(x, 0);
+      bCtx.lineTo(x + (sr() - 0.5) * 4, h);
+      bCtx.stroke();
+    }
+    // Fine natural seed-coat pores & speckles
+    for (let i = 0; i < 420; i++) {
+      const x = sr() * w, y = sr() * h;
+      const r = 0.6 + sr() * 1.6;
+      dCtx.fillStyle = sr() < 0.5 ? 'rgba(32,16,6,0.35)' : 'rgba(206,158,98,0.24)';
+      dCtx.beginPath();
+      dCtx.arc(x, y, r, 0, Math.PI * 2);
+      dCtx.fill();
+    }
+
+    const diffTex = new THREE.CanvasTexture(diffC);
+    diffTex.wrapS = diffTex.wrapT = THREE.RepeatWrapping;
+    diffTex.encoding = THREE.sRGBEncoding;
+    const bumpTex = new THREE.CanvasTexture(bumpC);
+    bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+    return { diffTex, bumpTex };
+  }
+
+  const seedCoatTex = createSeedCoatTextures();
+  const SEED_BASE_SCALE = 0.52;
+  const seedGroup = new THREE.Group();
+  // Mostly buried beneath the soil so only the small upper tip peeks out
+  seedGroup.position.set(0, 0.015, 0.02);
+  seedGroup.rotation.set(0.18, 0.22, -0.22);
+  seedGroup.scale.setScalar(SEED_BASE_SCALE);
+
+  // Small mounded soil furrow + loose earth clods partially covering the buried seed
+  const furrowMat = new THREE.MeshStandardMaterial({
+    map: soilTex.diffTex,
+    bumpMap: soilTex.bumpTex,
+    bumpScale: 0.18,
+    color: 0x3d291a,
+    roughness: 0.96
+  });
+  const moundGeo = new THREE.SphereGeometry(0.26, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const moundMesh = new THREE.Mesh(moundGeo, furrowMat);
+  moundMesh.position.set(0, 0.02, 0.02);
+  moundMesh.scale.set(1.45, 0.42, 1.25);
+  moundMesh.receiveShadow = true;
+  scene.add(moundMesh);
+
+  const clodGeo = new THREE.DodecahedronGeometry(0.055, 1);
+  const clodOffsets = [
+    [-0.14, 0.06,  0.11, 1.1],
+    [ 0.13, 0.06,  0.10, 0.95],
+    [-0.06, 0.07,  0.14, 0.85],
+    [ 0.07, 0.065, 0.13, 0.8],
+    [-0.16, 0.055,-0.08, 1.05],
+    [ 0.15, 0.055,-0.09, 1.0],
+    [ 0.01, 0.06, -0.14, 0.9]
+  ];
+  clodOffsets.forEach(([cx, cy, cz, cs]) => {
+    const clod = new THREE.Mesh(clodGeo, furrowMat);
+    clod.position.set(cx, cy, cz);
+    clod.scale.set(cs * 1.2, cs * 0.72, cs);
+    clod.rotation.set(cx * 9, cz * 7, cy * 5);
+    clod.castShadow = true;
+    clod.receiveShadow = true;
+    scene.add(clod);
+  });
+
+  const seedMat = new THREE.MeshStandardMaterial({
+    map: seedCoatTex.diffTex,
+    bumpMap: seedCoatTex.bumpTex,
+    bumpScale: 0.055,
+    color: 0xd8b288,
+    roughness: 0.56,
+    metalness: 0.06
+  });
+  const seedInnerMat = new THREE.MeshStandardMaterial({
+    color: 0xe6daa8,
+    roughness: 0.78
+  });
+
+  // Sculpt a realistic pointed, flattened almond/teardrop botanical seed half
+  function createSeedHalf(isLeft) {
+    const g = new THREE.Group();
+    const uSegs = 20, vSegs = 26;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let iv = 0; iv <= vSegs; iv++) {
+      // v = 0 (rounded woody base) -> v = 1 (sharp botanical pointed apex)
+      const v = iv / vSegs;
+      const y = lerp(-0.22, 0.34, v);
+
+      // Almond / teardrop radial profile: fuller lower belly, graceful taper to sharp tip
+      const baseCurve = Math.sin(Math.pow(v, 0.68) * Math.PI);
+      const tipPinch = Math.pow(1 - v, 0.35);
+      const radX = 0.205 * baseCurve * (0.72 + 0.38 * tipPinch);
+      const radZ = 0.125 * baseCurve * (0.68 + 0.38 * tipPinch);
+
+      // Subtle natural S-curve asymmetry so it feels organically grown, not machine-turned
+      const curveX = Math.sin(v * Math.PI) * 0.018;
+
+      for (let iu = 0; iu <= uSegs; iu++) {
+        const u = iu / uSegs;
+        // Left half spans [PI/2 .. 3*PI/2], Right half spans [-PI/2 .. PI/2]
+        const theta = isLeft
+          ? lerp(Math.PI * 0.5, Math.PI * 1.5, u)
+          : lerp(-Math.PI * 0.5, Math.PI * 0.5, u);
+
+        // Longitudinal botanical shell ribs + slight flat keel ridge
+        const rib = 1.0 + Math.sin(theta * 10.0) * 0.032 * baseCurve;
+        const x = Math.cos(theta) * radX * rib + curveX;
+        const z = Math.sin(theta) * radZ * rib;
+
+        positions.push(x, y, z);
+        uvs.push(u, v);
+      }
+    }
+
+    for (let iv = 0; iv < vSegs; iv++) {
+      for (let iu = 0; iu < uSegs; iu++) {
+        const a = (uSegs + 1) * iv + iu;
+        const b = (uSegs + 1) * (iv + 1) + iu;
+        const c = (uSegs + 1) * (iv + 1) + (iu + 1);
+        const d = (uSegs + 1) * iv + (iu + 1);
+        indices.push(a, d, b);
+        indices.push(b, d, c);
+      }
+    }
+
+    const shellGeo = new THREE.BufferGeometry();
+    shellGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    shellGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    shellGeo.setIndex(indices);
+    shellGeo.computeVertexNormals();
+
+    const shell = new THREE.Mesh(shellGeo, seedMat);
+    shell.castShadow = true;
+    shell.receiveShadow = true;
+    g.add(shell);
+
+    // Matching inner cotyledon face along the split plane (x = 0)
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.22);
+    for (let iv = 0; iv <= vSegs; iv++) {
+      const v = iv / vSegs;
+      const y = lerp(-0.22, 0.34, v);
+      const baseCurve = Math.sin(Math.pow(v, 0.68) * Math.PI);
+      const tipPinch = Math.pow(1 - v, 0.35);
+      const radZ = 0.125 * baseCurve * (0.68 + 0.38 * tipPinch);
+      shape.lineTo(radZ, y);
+    }
+    for (let iv = vSegs; iv >= 0; iv--) {
+      const v = iv / vSegs;
+      const y = lerp(-0.22, 0.34, v);
+      const baseCurve = Math.sin(Math.pow(v, 0.68) * Math.PI);
+      const tipPinch = Math.pow(1 - v, 0.35);
+      const radZ = 0.125 * baseCurve * (0.68 + 0.38 * tipPinch);
+      shape.lineTo(-radZ, y);
+    }
+    const innerGeo = new THREE.ShapeGeometry(shape);
+    innerGeo.rotateY(isLeft ? Math.PI * 0.5 : -Math.PI * 0.5);
+    const innerFace = new THREE.Mesh(innerGeo, seedInnerMat);
+    g.add(innerFace);
+
+    return g;
+  }
+
+  const seedHalfL = createSeedHalf(true);
+  const seedHalfR = createSeedHalf(false);
+  seedGroup.add(seedHalfL, seedHalfR);
+
+  // Woody basal hilum cap at the bottom of the seed
+  const hilumGeo = new THREE.CylinderGeometry(0.085, 0.06, 0.055, 14);
+  const hilumMat = new THREE.MeshStandardMaterial({ color: 0x3b2412, roughness: 0.92 });
+  const hilumCap = new THREE.Mesh(hilumGeo, hilumMat);
+  hilumCap.position.set(0, -0.21, 0);
+  seedGroup.add(hilumCap);
+
+  // Tender pale-green emerging sprout curled inside the cracking seed
+  const sproutCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.04, 0),
+    new THREE.Vector3(0.02, 0.14, 0.02),
+    new THREE.Vector3(-0.02, 0.32, 0.01),
+    new THREE.Vector3(0.03, 0.44, -0.01)
+  ]);
+  const innerSproutGeo = new THREE.TubeGeometry(sproutCurve, 16, 0.024, 8, false);
+  const innerSproutMat = new THREE.MeshStandardMaterial({
+    color: 0x8ce868,
+    emissive: 0x265c18,
+    emissiveIntensity: 0.35,
+    roughness: 0.5
+  });
+  const innerSprout = new THREE.Mesh(innerSproutGeo, innerSproutMat);
+  innerSprout.scale.setScalar(0.001);
+  seedGroup.add(innerSprout);
+
+  const seedGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex,
+    color: 0xa8f57a,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }));
+  seedGlow.scale.set(0.85, 0.85, 1);
+  seedGroup.add(seedGlow);
+  scene.add(seedGroup);
+
+  /* =========================================================================
+     CUSTOM TAPERED ORGANIC TUBE BUILDER
+     ========================================================================= */
+  function createTaperedTubeGeometry(curve, tubularSegs, rStart, rEnd, radialSegs, flareStrength, gnarlAmp, uvRepeatY) {
+    const frames = curve.computeFrenetFrames(tubularSegs, false);
+    const positions = [];
+    const normals = [];
+    const uvs = [];
+    const indices = [];
+    const vScale = uvRepeatY || 4.0;
+
+    for (let i = 0; i <= tubularSegs; i++) {
+      const u = i / tubularSegs;
+      const P = curve.getPointAt(u);
+      const N = frames.normals[i];
+      const B = frames.binormals[i];
+
+      const flare = flareStrength > 0 ? Math.pow(1 - u, 7.0) * flareStrength : 0;
+      const baseR = lerp(rStart, rEnd, Math.pow(u, 0.82)) + flare;
+
+      for (let j = 0; j <= radialSegs; j++) {
+        const v = j / radialSegs;
+        const theta = v * Math.PI * 2;
+        const sin = Math.sin(theta);
+        const cos = -Math.cos(theta);
+
+        const flute = flareStrength > 0
+          ? Math.pow(1 - u, 4.5) * Math.sin(theta * 6.0) * flareStrength * 0.36
+          : 0;
+        const gnarl = gnarlAmp * (Math.sin(u * 22 + theta * 3) * 0.5 + Math.cos(u * 11 - theta * 2) * 0.5);
+        const rad = Math.max(0.004, baseR + flute + gnarl);
+
+        const nx = cos * N.x + sin * B.x;
+        const ny = cos * N.y + sin * B.y;
+        const nz = cos * N.z + sin * B.z;
+
+        positions.push(P.x + rad * nx, P.y + rad * ny, P.z + rad * nz);
+        normals.push(nx, ny, nz);
+        uvs.push(v * 2.0, u * vScale);
+      }
+    }
+
+    for (let i = 0; i < tubularSegs; i++) {
+      for (let j = 0; j < radialSegs; j++) {
+        const a = (radialSegs + 1) * i + j;
+        const b = (radialSegs + 1) * (i + 1) + j;
+        const c = (radialSegs + 1) * (i + 1) + (j + 1);
+        const d = (radialSegs + 1) * i + (j + 1);
+        indices.push(a, b, d);
+        indices.push(b, c, d);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    return geo;
+  }
+
+  /* =========================================================================
+     SAPLING (FIRST GREEN SHOOT & TENDER LEAVES)
+     ========================================================================= */
+  const saplingGroup = new THREE.Group();
+  const sapStemCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.05, 0),
+    new THREE.Vector3(-0.04, 0.55, 0.03),
+    new THREE.Vector3(0.05, 1.15, -0.02),
+    new THREE.Vector3(0.01, 1.85, 0.02)
+  ]);
+  const sapStemGeo = createTaperedTubeGeometry(sapStemCurve, 28, 0.045, 0.016, 10, 0, 0.002, 2.0);
+  const sapStemMat = new THREE.MeshStandardMaterial({
+    color: 0x4ca642,
+    roughness: 0.62,
+    metalness: 0.02
+  });
+  const sapStemMesh = new THREE.Mesh(sapStemGeo, sapStemMat);
+  sapStemMesh.castShadow = true;
+  saplingGroup.add(sapStemMesh);
+
+  const sapLeafGeo = new THREE.PlaneGeometry(0.42, 0.72, 4, 6);
+  sapLeafGeo.translate(0, 0.36, 0);
+  const slPos = sapLeafGeo.attributes.position;
+  for (let i = 0; i < slPos.count; i++) {
+    const x = slPos.getX(i);
+    const y = slPos.getY(i);
+    const t = y / 0.72;
+    const widthProfile = Math.sin(t * Math.PI) * (1 - t * 0.18);
+    slPos.setX(i, x * widthProfile * 1.45);
+    slPos.setZ(i, Math.sin(t * Math.PI) * 0.12 - Math.abs(x) * 0.18);
+  }
+  sapLeafGeo.computeVertexNormals();
+  const sapLeafMat = new THREE.MeshStandardMaterial({
+    color: 0x62cc58,
+    roughness: 0.48,
+    metalness: 0.04,
+    side: THREE.DoubleSide
+  });
+
+  const sapLeaves = [];
+  const sapLeafSpecs = [
+    { pos: [0.02, 1.22, 0.01], rot: [0.65, 0.4, -0.78], sc: 0.72 },
+    { pos: [0.02, 1.32, -0.01], rot: [0.58, -0.5, 0.82], sc: 0.78 },
+    { pos: [0.01, 1.62, 0.02], rot: [0.72, 2.2, -0.62], sc: 0.92 },
+    { pos: [0.01, 1.68, 0.01], rot: [0.68, -2.1, 0.64], sc: 0.95 },
+    { pos: [0.01, 1.84, 0.02], rot: [0.22, 0.15, 0.08], sc: 0.86 }
+  ];
+  sapLeafSpecs.forEach(sp => {
+    const m = new THREE.Mesh(sapLeafGeo, sapLeafMat);
+    m.position.set(...sp.pos);
+    m.rotation.set(...sp.rot);
+    m.scale.setScalar(0.001);
+    m.castShadow = true;
+    m.userData = { targetScale: sp.sc, baseRot: sp.rot.slice() };
+    saplingGroup.add(m);
+    sapLeaves.push(m);
+  });
+  scene.add(saplingGroup);
+
+  /* =========================================================================
+     TOWERING AAA GIANT TREE (38+ METERS TALL, MULTI-TIER CANOPY)
+     ========================================================================= */
+  const treeGroup = new THREE.Group();
+  scene.add(treeGroup);
+
+  const barkMat = new THREE.MeshStandardMaterial({
+    map: barkTex.diffTex,
+    bumpMap: barkTex.bumpTex,
+    bumpScale: 0.32,
+    color: 0xb69c84,
+    roughness: 0.9,
+    metalness: 0.03
+  });
+
+  const branchEntries = [];
+  const foliageAnchorPoints = [];
+
+  // Monumental cathedral-scale hero trunk (~68m trunk, ~74m crown summit)
+  const trunkPoints = [
+    new THREE.Vector3(0.0,  -0.5,  0.0),
+    new THREE.Vector3(-0.42, 8.8,  0.30),
+    new THREE.Vector3(0.54, 19.2, -0.34),
+    new THREE.Vector3(-0.36, 30.8, 0.26),
+    new THREE.Vector3(0.38, 42.4, -0.24),
+    new THREE.Vector3(-0.24, 53.6, 0.20),
+    new THREE.Vector3(0.12, 62.2, -0.08),
+    new THREE.Vector3(0.0,  68.0,  0.0)
+  ];
+  const trunkCurve = new THREE.CatmullRomCurve3(trunkPoints);
+  const trunkGeo = createTaperedTubeGeometry(trunkCurve, 128, 2.15, 0.22, 18, 1.45, 0.055, 12.0);
+  const trunkMesh = new THREE.Mesh(trunkGeo, barkMat);
+  trunkMesh.castShadow = true;
+  trunkMesh.receiveShadow = true;
+  treeGroup.add(trunkMesh);
+  branchEntries.push({
+    mesh: trunkMesh,
+    maxIndices: trunkGeo.index.count,
+    gStart: 0.0,
+    gEnd: 0.74
+  });
+
+  function addBranch(startPos, dirVec, length, rStart, rEnd, depth, gStart) {
+    const mid1 = startPos.clone()
+      .addScaledVector(dirVec, length * 0.38)
+      .add(new THREE.Vector3((rng() - 0.5) * length * 0.18, length * 0.05, (rng() - 0.5) * length * 0.18));
+    const mid2 = startPos.clone()
+      .addScaledVector(dirVec, length * 0.72)
+      .add(new THREE.Vector3((rng() - 0.5) * length * 0.22, length * 0.10, (rng() - 0.5) * length * 0.22));
+    const endPos = startPos.clone()
+      .addScaledVector(dirVec, length)
+      .add(new THREE.Vector3((rng() - 0.5) * length * 0.16, length * 0.13, (rng() - 0.5) * length * 0.16));
+
+    const curve = new THREE.CatmullRomCurve3([startPos, mid1, mid2, endPos]);
+    const tSegs = depth === 1 ? 20 : (depth === 2 ? 12 : 8);
+    const rSegs = depth === 1 ? 9 : (depth === 2 ? 6 : 5);
+    const geo = createTaperedTubeGeometry(curve, tSegs, rStart, rEnd, rSegs, depth === 1 ? 0.05 : 0, 0.008 / depth, 3.0);
+    const mesh = new THREE.Mesh(geo, barkMat);
+    mesh.castShadow = depth <= 2;
+    mesh.receiveShadow = true;
+    treeGroup.add(mesh);
+
+    const gEnd = Math.min(0.97, gStart + (depth === 1 ? 0.22 : 0.14));
+    branchEntries.push({
+      mesh,
+      maxIndices: geo.index.count,
+      gStart,
+      gEnd
+    });
+
+    if (depth >= 2) {
+      const clusterCount = depth === 2 ? 2 : 4;
+      for (let c = 0; c < clusterCount; c++) {
+        const u = 0.45 + (c / clusterCount) * 0.55;
+        const p = curve.getPointAt(clamp(u, 0, 1));
+        foliageAnchorPoints.push({
+          pos: p,
+          gStart: lerp(gStart, gEnd, u),
+          size: depth === 2 ? 4.0 : 3.2,
+          tier: depth
+        });
+      }
+    }
+
+    if (depth < 3) {
+      const childCount = depth === 1 ? 3 : 2;
+      for (let c = 0; c < childCount; c++) {
+        const u = 0.40 + (c / childCount) * 0.50;
+        const cStart = curve.getPointAt(u);
+        const sideSign = (c % 2 === 0 ? 1 : -1);
+        const yaw = sideSign * (0.48 + rng() * 0.55);
+        const cDir = dirVec.clone()
+          .applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
+          .add(new THREE.Vector3((rng() - 0.5) * 0.35, 0.22 + rng() * 0.26, (rng() - 0.5) * 0.35))
+          .normalize();
+        addBranch(
+          cStart,
+          cDir,
+          length * (0.58 + rng() * 0.16),
+          lerp(rStart, rEnd, u) * 0.72,
+          rEnd * 0.42,
+          depth + 1,
+          lerp(gStart, gEnd, u * 0.85)
+        );
+      }
+    }
+  }
+
+  // 22 staggered monumental boughs climbing all the way up the colossal 68m trunk
+  const boughConfigs = [
+    { u: 0.19, ang: 0.20,  elev: 0.28, len: 17.4, r: 0.72 },
+    { u: 0.22, ang: 2.30,  elev: 0.30, len: 17.0, r: 0.69 },
+    { u: 0.25, ang: 4.35,  elev: 0.32, len: 16.5, r: 0.66 },
+    { u: 0.31, ang: 1.25,  elev: 0.34, len: 16.0, r: 0.64 },
+    { u: 0.34, ang: 3.40,  elev: 0.35, len: 15.6, r: 0.62 },
+    { u: 0.37, ang: 5.45,  elev: 0.36, len: 15.1, r: 0.60 },
+    { u: 0.43, ang: 0.65,  elev: 0.38, len: 14.6, r: 0.56 },
+    { u: 0.46, ang: 2.75,  elev: 0.40, len: 14.2, r: 0.54 },
+    { u: 0.49, ang: 4.85,  elev: 0.40, len: 13.8, r: 0.52 },
+    { u: 0.55, ang: 1.75,  elev: 0.42, len: 13.2, r: 0.49 },
+    { u: 0.58, ang: 3.85,  elev: 0.44, len: 12.8, r: 0.47 },
+    { u: 0.61, ang: 5.90,  elev: 0.45, len: 12.2, r: 0.45 },
+    { u: 0.67, ang: 0.95,  elev: 0.48, len: 11.4, r: 0.42 },
+    { u: 0.70, ang: 3.05,  elev: 0.50, len: 11.0, r: 0.40 },
+    { u: 0.73, ang: 5.15,  elev: 0.52, len: 10.4, r: 0.38 },
+    { u: 0.78, ang: 2.05,  elev: 0.56, len: 9.4,  r: 0.34 },
+    { u: 0.81, ang: 4.15,  elev: 0.58, len: 8.8,  r: 0.32 },
+    { u: 0.84, ang: 0.35,  elev: 0.62, len: 8.2,  r: 0.30 },
+    { u: 0.87, ang: 2.55,  elev: 0.66, len: 7.4,  r: 0.27 },
+    { u: 0.90, ang: 4.70,  elev: 0.70, len: 6.6,  r: 0.24 },
+    { u: 0.93, ang: 1.35,  elev: 0.76, len: 5.8,  r: 0.21 },
+    { u: 0.96, ang: 3.65,  elev: 0.80, len: 5.0,  r: 0.19 }
+  ];
+
+  boughConfigs.forEach(cfg => {
+    const startP = trunkCurve.getPointAt(cfg.u);
+    const dir = new THREE.Vector3(
+      Math.cos(cfg.ang) * Math.cos(cfg.elev),
+      Math.sin(cfg.elev),
+      Math.sin(cfg.ang) * Math.cos(cfg.elev)
+    ).normalize();
+    addBranch(startP, dir, cfg.len, cfg.r, cfg.r * 0.25, 1, cfg.u * 0.70);
+  });
+
+  // Soaring upper crown summit anchors (up to ~75m)
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const rad = 1.2 + rng() * 7.2;
+    foliageAnchorPoints.push({
+      pos: new THREE.Vector3(Math.cos(a) * rad, 66.5 + rng() * 8.5, Math.sin(a) * rad),
+      gStart: 0.68 + rng() * 0.20,
+      size: 4.1,
+      tier: 3
+    });
+  }
+
+  function createCrossedTuftGeometry() {
+    const p1 = new THREE.PlaneGeometry(1.75, 1.75, 2, 2);
+    const a1 = p1.attributes.position;
+    for (let i = 0; i < a1.count; i++) {
+      const x = a1.getX(i), y = a1.getY(i);
+      a1.setZ(i, -(x * x + y * y) * 0.20);
+    }
+    p1.computeVertexNormals();
+
+    const p2 = p1.clone();
+    p2.rotateY(Math.PI * 0.5);
+    p2.rotateZ(0.22);
+
+    const merged = new THREE.BufferGeometry();
+    const pos1 = p1.attributes.position.array;
+    const pos2 = p2.attributes.position.array;
+    const norm1 = p1.attributes.normal.array;
+    const norm2 = p2.attributes.normal.array;
+    const uv1 = p1.attributes.uv.array;
+    const uv2 = p2.attributes.uv.array;
+    const idx1 = p1.index.array;
+    const idx2 = p2.index.array;
+
+    const positions = new Float32Array(pos1.length + pos2.length);
+    positions.set(pos1, 0);
+    positions.set(pos2, pos1.length);
+
+    const normals = new Float32Array(norm1.length + norm2.length);
+    normals.set(norm1, 0);
+    normals.set(norm2, norm1.length);
+
+    const uvs = new Float32Array(uv1.length + uv2.length);
+    uvs.set(uv1, 0);
+    uvs.set(uv2, uv1.length);
+
+    const vOffset = pos1.length / 3;
+    const indices = new Uint16Array(idx1.length + idx2.length);
+    indices.set(idx1, 0);
+    for (let i = 0; i < idx2.length; i++) indices[idx1.length + i] = idx2[i] + vOffset;
+
+    merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    merged.setIndex(new THREE.BufferAttribute(indices, 1));
+    return merged;
+  }
+
+  const tuftGeo = createCrossedTuftGeometry();
+  const foliageMat = new THREE.MeshStandardMaterial({
+    map: leafClusterTex,
+    alphaTest: 0.36,
+    side: THREE.DoubleSide,
+    roughness: 0.62,
+    metalness: 0.02
+  });
+
+  const foliageCards = [];
+  foliageAnchorPoints.forEach(anchor => {
+    const cardsHere = 3 + Math.floor(rng() * 3);
+    for (let k = 0; k < cardsHere; k++) {
+      const offset = new THREE.Vector3(
+        (rng() - 0.5) * anchor.size * 1.55,
+        (rng() - 0.4) * anchor.size * 1.15,
+        (rng() - 0.5) * anchor.size * 1.55
+      );
+      const pos = anchor.pos.clone().add(offset);
+      foliageCards.push({
+        pos,
+        rotX: (rng() - 0.5) * 1.2,
+        rotY: rng() * Math.PI * 2,
+        rotZ: (rng() - 0.5) * 1.1,
+        baseScale: (0.8 + rng() * 0.82) * (anchor.size * 0.78),
+        gStart: clamp(anchor.gStart + rng() * 0.08, 0.12, 0.92),
+        phase: rng() * Math.PI * 2
+      });
+    }
+  });
+
+  const foliageInst = new THREE.InstancedMesh(tuftGeo, foliageMat, foliageCards.length);
+  foliageInst.castShadow = true;
+  foliageInst.receiveShadow = true;
+
+  for (let i = 0; i < foliageCards.length; i++) {
+    const fc = foliageCards[i];
+    const heightNorm = clamp((fc.pos.y - 10.0) / 62.0, 0, 1);
+    const sunSide = clamp((fc.pos.x + 8) / 16.0, 0, 1);
+    const lightness = 0.34 + heightNorm * 0.22 + sunSide * 0.09 + (rng() - 0.5) * 0.09;
+    const hue = 0.25 + heightNorm * 0.045 + (rng() - 0.5) * 0.04;
+    const sat = 0.52 + rng() * 0.22;
+    tmpColor.setHSL(hue, sat, clamp(lightness, 0.22, 0.74));
+    foliageInst.setColorAt(i, tmpColor);
+
+    dummy.position.copy(fc.pos);
+    dummy.scale.setScalar(0.0001);
+    dummy.updateMatrix();
+    foliageInst.setMatrixAt(i, dummy.matrix);
+  }
+  foliageInst.instanceMatrix.needsUpdate = true;
+  if (foliageInst.instanceColor) foliageInst.instanceColor.needsUpdate = true;
+  treeGroup.add(foliageInst);
+
+  /* =========================================================================
+     UNDERGROUND 3D ROOT SYSTEM & NUTRIENT FLOW ORBS
+     ========================================================================= */
+  const rootsGroup = new THREE.Group();
+  scene.add(rootsGroup);
+
+  const rootMat = new THREE.MeshStandardMaterial({
+    map: barkTex.diffTex,
+    bumpMap: barkTex.bumpTex,
+    bumpScale: 0.18,
+    color: 0xdcb268,
+    emissive: 0x3b2608,
+    emissiveIntensity: 0.45,
+    roughness: 0.72,
+    metalness: 0.05
+  });
+
+  const rootEntries = [];
+  const rootCurvesForNutrients = [];
+
+  function addRootBranch(startPos, dirVec, length, rStart, rEnd, depth, rDelay) {
+    const mid1 = startPos.clone()
+      .addScaledVector(dirVec, length * 0.38)
+      .add(new THREE.Vector3((rng() - 0.5) * 0.8, -0.2, (rng() - 0.5) * 0.25));
+    const mid2 = startPos.clone()
+      .addScaledVector(dirVec, length * 0.72)
+      .add(new THREE.Vector3((rng() - 0.5) * 1.0, -0.35, (rng() - 0.5) * 0.25));
+    const endPos = startPos.clone()
+      .addScaledVector(dirVec, length)
+      .add(new THREE.Vector3((rng() - 0.5) * 0.6, -0.25, (rng() - 0.5) * 0.2));
+    mid1.z = clamp(mid1.z, -0.58, 0.38);
+    mid2.z = clamp(mid2.z, -0.58, 0.38);
+    endPos.z = clamp(endPos.z, -0.58, 0.38);
+
+    const curve = new THREE.CatmullRomCurve3([startPos, mid1, mid2, endPos]);
+    rootCurvesForNutrients.push(curve);
+
+    const geo = createTaperedTubeGeometry(curve, depth === 1 ? 26 : 16, rStart, rEnd, depth === 1 ? 10 : 7, 0, 0.008, 3.0);
+    const mesh = new THREE.Mesh(geo, rootMat);
+    rootsGroup.add(mesh);
+    rootEntries.push({
+      mesh,
+      maxIndices: geo.index.count,
+      rStart: rDelay,
+      rEnd: Math.min(1.0, rDelay + 0.55)
+    });
+
+    if (depth < 3) {
+      const children = depth === 1 ? 3 : 2;
+      for (let c = 0; c < children; c++) {
+        const u = 0.28 + (c / children) * 0.58;
+        const cStart = curve.getPointAt(u);
+        const spreadX = (c % 2 === 0 ? -1 : 1) * (0.45 + rng() * 0.55);
+        const cDir = new THREE.Vector3(dirVec.x * 0.5 + spreadX, -0.65 - rng() * 0.35, (rng() - 0.5) * 0.15).normalize();
+        addRootBranch(cStart, cDir, length * (0.55 + rng() * 0.18), lerp(rStart, rEnd, u) * 0.7, rEnd * 0.35, depth + 1, rDelay + u * 0.32);
+      }
+    }
+  }
+
+  addRootBranch(new THREE.Vector3(0, -0.05, 0.05), new THREE.Vector3(0.02, -1, 0).normalize(), 7.4, 0.42, 0.05, 1, 0.0);
+  addRootBranch(new THREE.Vector3(-0.32, -0.08, 0.08), new THREE.Vector3(-0.74, -0.66, 0).normalize(), 6.4, 0.32, 0.04, 1, 0.04);
+  addRootBranch(new THREE.Vector3(0.32, -0.08, 0.08), new THREE.Vector3(0.76, -0.64, 0).normalize(), 6.5, 0.32, 0.04, 1, 0.06);
+  addRootBranch(new THREE.Vector3(-0.18, -0.1, -0.08), new THREE.Vector3(-0.38, -0.92, 0.05).normalize(), 6.0, 0.26, 0.03, 1, 0.08);
+  addRootBranch(new THREE.Vector3(0.20, -0.1, -0.08), new THREE.Vector3(0.40, -0.90, 0.05).normalize(), 6.2, 0.26, 0.03, 1, 0.10);
+
+  const NUTRIENT_COUNT = 38;
+  const nutrientSprites = [];
+  for (let i = 0; i < NUTRIENT_COUNT; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex,
+      color: i % 3 === 0 ? 0x6ef5b8 : 0xffdc7a,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    const sc = 0.3 + rng() * 0.36;
+    sp.scale.set(sc, sc, 1);
+    sp.userData = {
+      curve: rootCurvesForNutrients[i % rootCurvesForNutrients.length],
+      offset: rng(),
+      speed: 0.12 + rng() * 0.16
+    };
+    rootsGroup.add(sp);
+    nutrientSprites.push(sp);
+  }
+
+  /* =========================================================================
+     SUNLIT FLOATING POLLEN / ATMOSPHERIC DUST MOTES (FULL TOWERING HEIGHT)
+     ========================================================================= */
+  const MOTE_COUNT = 320;
+  const motePos = new Float32Array(MOTE_COUNT * 3);
+  const motePhases = new Float32Array(MOTE_COUNT);
+  for (let i = 0; i < MOTE_COUNT; i++) {
+    motePos[i * 3]     = (rng() - 0.5) * 62;
+    motePos[i * 3 + 1] = 1.5 + rng() * 74;
+    motePos[i * 3 + 2] = (rng() - 0.5) * 52;
+    motePhases[i] = rng() * Math.PI * 2;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  const moteMat = new THREE.PointsMaterial({
+    map: glowTex,
+    color: 0xffe9a6,
+    size: 0.28,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const motePoints = new THREE.Points(moteGeo, moteMat);
+  scene.add(motePoints);
+
+  /* =========================================================================
+     WEB AUDIO API PROCEDURAL NATURE AMBIENCE
+     ========================================================================= */
+  let audioCtx = null;
+  let audioEnabled = false;
+  let rainGain = null;
+  let windGain = null;
+  let dawnGain = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    audioCtx = new AudioContextClass();
+
+    const bufSize = audioCtx.sampleRate * 2;
+    const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+    const rainSrc = audioCtx.createBufferSource();
+    rainSrc.buffer = noiseBuf;
+    rainSrc.loop = true;
+    const rainFilter = audioCtx.createBiquadFilter();
+    rainFilter.type = 'bandpass';
+    rainFilter.frequency.value = 1350;
+    rainFilter.Q.value = 0.7;
+    rainGain = audioCtx.createGain();
+    rainGain.gain.value = 0;
+    rainSrc.connect(rainFilter).connect(rainGain).connect(audioCtx.destination);
+    rainSrc.start();
+
+    const windSrc = audioCtx.createBufferSource();
+    windSrc.buffer = noiseBuf;
+    windSrc.loop = true;
+    const windFilter = audioCtx.createBiquadFilter();
+    windFilter.type = 'lowpass';
+    windFilter.frequency.value = 340;
+    windGain = audioCtx.createGain();
+    windGain.gain.value = 0;
+    windSrc.connect(windFilter).connect(windGain).connect(audioCtx.destination);
+    windSrc.start();
+
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.value = 174.61;
+    osc2.frequency.value = 261.63;
+    const padFilter = audioCtx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 480;
+    dawnGain = audioCtx.createGain();
+    dawnGain.gain.value = 0;
+    osc1.connect(padFilter);
+    osc2.connect(padFilter);
+    padFilter.connect(dawnGain).connect(audioCtx.destination);
+    osc1.start();
+    osc2.start();
+  }
+
+  audioToggleBtn.addEventListener('click', () => {
+    initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    audioToggleBtn.classList.toggle('active', audioEnabled);
+    audioIcon.textContent = audioEnabled ? '🔊' : '🔇';
+    audioLabel.textContent = audioEnabled ? 'Ambience On' : 'Ambience';
+    if (!audioEnabled && rainGain && windGain && dawnGain) {
+      const now = audioCtx.currentTime;
+      rainGain.gain.setTargetAtTime(0, now, 0.25);
+      windGain.gain.setTargetAtTime(0, now, 0.25);
+      dawnGain.gain.setTargetAtTime(0, now, 0.25);
+    }
+  });
+
+  /* =========================================================================
+     AUTO-TOUR, TOP NAV BAR, CHAPTER RAIL & MODAL CONTROLS
+     ========================================================================= */
+  let autoTourActive = false;
+  autoTourBtn.addEventListener('click', () => {
+    autoTourActive = !autoTourActive;
+    autoTourBtn.classList.toggle('active', autoTourActive);
+    tourIcon.textContent = autoTourActive ? '⏸' : '▶';
+    tourLabel.textContent = autoTourActive ? 'Pause Tour' : 'Auto Tour';
+  });
+
+  const stopAutoTour = () => {
+    if (!autoTourActive) return;
+    autoTourActive = false;
+    autoTourBtn.classList.remove('active');
+    tourIcon.textContent = '▶';
+    tourLabel.textContent = 'Auto Tour';
+  };
+  window.addEventListener('wheel', stopAutoTour, { passive: true });
+  window.addEventListener('touchstart', stopAutoTour, { passive: true });
+
+  function scrollToProgress(targetP) {
+    stopAutoTour();
+    const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+    window.scrollTo({ top: targetP * maxScroll, behavior: 'smooth' });
+    const md = document.getElementById('mobileDrawer'); if (md) md.classList.remove('open');
+    const mmb = document.getElementById('mobileMenuBtn'); if (mmb) mmb.setAttribute('aria-expanded', 'false');
+  }
+
+  const LANDING_TR = {
+    en: {
+      navHome: 'Home',
+      navCrop: 'Crop Recommendation',
+      navAi: 'AI Crop Search',
+      navLogin: 'Login',
+      hint: 'Scroll to begin',
+      c1h: 'Every harvest begins with a seed',
+      c1p: 'Buried, silent, full of promise. Keep scrolling.',
+      c2h: 'First, a little rain',
+      c2p: 'Water wakes the seed and cracks its shell open.',
+      c3h: 'Then the sun calls it upward',
+      c3p: 'Warmth and light pull the first green shoot toward the sky.',
+      c4h: 'And it never stops reaching',
+      c4p: 'Scroll on — this tree towers into the sky, far taller than you expect.',
+      c5h: 'But the real story is underground',
+      c5p: 'Dive below the soil to where the roots live.',
+      c6h: 'Root depth · Soil health · Growth signals',
+      c6p: 'The whole plant — from tallest leaf to deepest root — in one view.',
+      i1t: '22 Supported Crops', i1h: 'CropSense: Precision Crop Recommendation',
+      i1p: 'A web-based crop recommendation system that helps farmers choose the most suitable crop for their field across 22 trained crops:',
+      i2t: '7 Smart Field Inputs', i2h: 'Type, Speak, Load Sample, or Autofill Weather',
+      i2p: 'Enter seven soil and climate measurements—manually, via voice input in English, Telugu, or Hindi, from a sample crop profile, or by autofilling local temperature & humidity.',
+      i3t: 'FastAPI ML Pipeline', i3h: 'Instant Classification & Top-3 Ranked Crops',
+      i3p: 'Sends field values to a FastAPI backend at /predict, where the trained ML model returns the best crop, confidence score, and top 3 alternatives—with a built-in nearest-profile fallback if offline.',
+      i4t: 'Built-In Safety Guardrails', i4h: 'Honest Warnings Before Every Decision',
+      i4p: 'Before displaying results, CropSense validates every input so farmers are never misled by out-of-distribution readings or low-confidence guesses.',
+      i5t: 'Explainable Field Insights', i5h: 'Understand Why & Plan Every Nutrient',
+      i5p: 'Every recommendation unlocks actionable agronomy insights so you can verify stability, balance fertilizers, and test rainfall scenarios.',
+      i6t: 'Accessible & Shareable', i6h: 'Built for Every Farmer, Ready to Share',
+      i6p: 'Switch seamlessly between English, Telugu, and Hindi, then export or share your complete crop recommendation report in one tap.',
+      i7t: 'Next Stage · Roadmap', i7h: 'User & Admin Portals + Autonomous Crop AI Agent',
+      i7p: 'The next evolution expands CropSense with dedicated roles and an intelligent reasoning agent that turns predictions into a complete growing kit.',
+      ctah: 'Grow Smarter with AI',
+      ctap: 'Soil analysis, climate insights and crop prediction — all in one place.',
+      ctab: '🌱 Start Smart Farming',
+      tag: 'EN'
+    },
+    te: {
+      navHome: 'హోమ్',
+      navCrop: 'పంట సిఫార్సు',
+      navAi: 'AI పంట శోధన',
+      navLogin: 'లాగిన్',
+      hint: 'మొదలుపెట్టడానికి స్క్రోల్ చేయండి',
+      c1h: 'ప్రతి పంట ఒక విత్తనంతో మొదలవుతుంది',
+      c1p: 'మట్టిలో నిశ్శబ్దంగా, ఆశతో నిండి ఉంటుంది. స్క్రోల్ చేస్తూ ఉండండి.',
+      c2h: 'ముందుగా, కాస్త వర్షం',
+      c2p: 'నీరు విత్తనాన్ని మేల్కొలిపి దాని పొట్టును పగలగొడుతుంది.',
+      c3h: 'తర్వాత సూర్యుడు పైకి పిలుస్తాడు',
+      c3p: 'వెచ్చదనం మరియు వెలుతురు మొదటి ఆకుపచ్చ మొలకను ఆకాశం వైపు లాగుతాయి.',
+      c4h: 'అది ఎదగడం ఎప్పుడూ ఆపదు',
+      c4p: 'స్క్రోల్ చేయండి — ఈ చెట్టు మీరు ఊహించిన దానికంటే ఎత్తుగా ఎదుగుతుంది.',
+      c5h: 'కానీ అసలు కథ భూమి కింద ఉంది',
+      c5p: 'వేర్లు నివసించే మట్టి లోపలికి వెళ్ళండి.',
+      c6h: 'వేర్ల లోతు · నేల ఆరోగ్యం · ఎదుగుదల సంకేతాలు',
+      c6p: 'అత్యంత ఎత్తైన ఆకు నుండి లోతైన వేరు వరకు — మొత్తం మొక్క ఒకే దృశ్యంలో.',
+      i1t: '22 మద్దతు గల పంటలు', i1h: 'CropSense: ఖచ్చితమైన పంట సిఫార్సు',
+      i1p: 'రైతులు తమ పొలానికి అత్యంత అనుకూలమైన పంటను 22 పంటల నుండి ఎంచుకోవడానికి సహాయపడే వెబ్ ఆధారిత వ్యవస్థ:',
+      i2t: '7 స్మార్ట్ పొలం ఇన్పుట్లు', i2h: 'టైప్ చేయండి, మాట్లాడండి లేదా వాతావరణం నింపండి',
+      i2p: 'N, P, K, నేల pH, ఉష్ణోగ్రత, తేమ, వర్షపాతం విలువలను టైప్ చేసి, వాయిస్ ద్వారా (English, తెలుగు, हिन्दी), నమూనా ద్వారా లేదా GPS వాతావరణంతో నమోదు చేయండి.',
+      i3t: 'FastAPI ML పైప్‌లైన్', i3h: 'తక్షణ అంచనా & టాప్-3 పంటలు',
+      i3p: 'విలువలను FastAPI /predict కు పంపి ఉత్తమ పంట, నమ్మకపు స్కోర్ మరియు టాప్ 3 పంటలను చూపుతుంది—బ్యాకెండ్ లేకుంటే ఆఫ్‌లైన్ ఫాల్‌బ్యాక్ పనిచేస్తుంది.',
+      i4t: 'భద్రతా హెచ్చరికలు', i4h: 'ప్రతి నిర్ణయానికి ముందు స్పష్టమైన హెచ్చరిక',
+      i4p: 'పరిధి దాటిన విలువలు లేదా 60% కంటే తక్కువ నమ్మకం ఉన్నప్పుడు రైతులను తప్పుదారి పట్టించకుండా ముందుగానే హెచ్చరిస్తుంది.',
+      i5t: 'పొలం అంతర్దృష్టులు', i5h: '±5% స్థిరత్వం, ఎరువుల ప్రణాళిక & వర్షపాత పరీక్ష',
+      i5p: '±5% మార్పులలో స్థిరత్వం, ఆదర్శ పరిధి పోలిక, N-P-K ఎరువుల ప్రణాళిక, ఫిట్ స్కోర్ మరియు What-If వర్షపాత స్లైడర్‌ను అందిస్తుంది.',
+      i6t: 'అందరికీ అందుబాటులో', i6h: '3 భాషలు & తక్షణ షేరింగ్',
+      i6p: 'English, తెలుగు, हिन्दी భాషలలో ఉపయోగించి ఫలితాన్ని PDF గా డౌన్‌లోడ్ చేయండి, WhatsApp లో షేర్ చేయండి లేదా చదివి వినండి.',
+      i7t: 'తదుపరి దశ · రోడ్‌మ్యాప్', i7h: 'యూజర్ & అడ్మిన్ లాగిన్ + AI ఏజెంట్',
+      i7p: 'అడ్మిన్ పంట స్థితి మరియు టీమ్ వివరాలు నమోదు చేసే పోర్టల్ మరియు అవసరమైన విత్తనాలు, ఎరువులు సూచించే AI ఏజెంట్.',
+      ctah: 'AI తో మరింత తెలివిగా సాగు చేయండి',
+      ctap: 'నేల విశ్లేషణ, వాతావరణ సమాచారం మరియు పంట అంచనా — అన్నీ ఒకే చోట.',
+      ctab: '🌱 స్మార్ట్ ఫార్మింగ్ ప్రారంభించండి',
+      tag: 'తె'
+    },
+    hi: {
+      navHome: 'होम',
+      navCrop: 'फ़सल सिफ़ारिश',
+      navAi: 'AI फ़सल खोज',
+      navLogin: 'लॉगिन',
+      hint: 'शुरू करने के लिए स्क्रॉल करें',
+      c1h: 'हर फ़सल की शुरुआत एक बीज से होती है',
+      c1p: 'मिट्टी में दबा, शांत, उम्मीदों से भरा। स्क्रॉल करते रहें।',
+      c2h: 'पहले, थोड़ी बारिश',
+      c2p: 'पानी बीज को जगाता है और उसका खोल तोड़ देता है।',
+      c3h: 'फिर सूरज उसे ऊपर बुलाता है',
+      c3p: 'गर्माहट और रोशनी पहले हरे अंकुर को आसमान की ओर खींचती है।',
+      c4h: 'और यह बढ़ना कभी नहीं रोकता',
+      c4p: 'स्क्रॉल करें — यह पेड़ आपकी उम्मीद से कहीं ज़्यादा ऊँचा बढ़ता है।',
+      c5h: 'लेकिन असली कहानी ज़मीन के नीचे है',
+      c5p: 'मिट्टी के नीचे उतरें जहाँ जड़ें रहती हैं।',
+      c6h: 'जड़ की गहराई · मिट्टी की सेहत · वृद्धि संकेत',
+      c6p: 'सबसे ऊँचे पत्ते से सबसे गहरी जड़ तक — पूरा पौधा एक ही नज़र में।',
+      i1t: '22 समर्थित फ़सलें', i1h: 'CropSense: सटीक फ़सल सिफ़ारिश',
+      i1p: 'एक वेब-आधारित फ़सल सिफ़ारिश प्रणाली जो किसानों को 22 फ़सलों में से अपने खेत के लिए सबसे उपयुक्त फ़सल चुनने में मदद करती है:',
+      i2t: '7 स्मार्ट खेत इनपुट', i2h: 'टाइप करें, बोलें या मौसम अपने-आप भरें',
+      i2p: 'N, P, K, मिट्टी pH, तापमान, आर्द्रता और वर्षा को टाइप करके, आवाज़ (English, తెలుగు, हिन्दी), नमूना प्रोफ़ाइल या GPS मौसम से भरें।',
+      i3t: 'FastAPI ML पाइपलाइन', i3h: 'त्वरित वर्गीकरण और शीर्ष 3 फ़सलें',
+      i3p: 'मानों को FastAPI /predict पर भेजकर सर्वोत्तम फ़सल, विश्वास स्कोर और शीर्ष 3 विकल्प देता है—बैकएंड न मिलने पर फ़ॉलबैक काम करता है।',
+      i4t: 'सुरक्षा चेतावनियाँ', i4h: 'हर निर्णय से पहले स्पष्ट चेतावनी',
+      i4p: 'प्रशिक्षण सीमा से बाहर के मान या 60% से कम विश्वास होने पर किसानों को पहले ही सचेत करता है।',
+      i5t: 'खेत की अंतर्दृष्टि', i5h: '±5% स्थिरता, उर्वरक योजना और वर्षा परीक्षण',
+      i5p: '±5% बदलाव में स्थिरता, आदर्श सीमा तुलना, N-P-K उर्वरक योजना, फ़िट स्कोर और What-If वर्षा स्लाइडर दिखाता है।',
+      i6t: 'सुलभ और साझा करने योग्य', i6h: '3 भाषाएँ और वन-टैप शेयरिंग',
+      i6p: 'English, తెలుగు और हिन्दी में उपयोग करें—परिणाम को PDF डाउनलोड करें, WhatsApp पर साझा करें या पढ़कर सुनें।',
+      i7t: 'अगला चरण · रोडमैप', i7h: 'यूज़र व एडमिन लॉगिन + स्वायत्त AI एजेंट',
+      i7p: 'अलग यूज़र और एडमिन लॉगिन (फ़सल स्थिति व टीम जानकारी के लिए) और एक AI एजेंट जो ज़रूरी बीज, उर्वरक व सामग्री बताता है।',
+      ctah: 'AI के साथ स्मार्ट खेती करें',
+      ctap: 'मिट्टी विश्लेषण, मौसम जानकारी और फ़सल अनुमान — सब एक ही जगह।',
+      ctab: '🌱 स्मार्ट फ़ार्मिंग शुरू करें',
+      tag: 'हि'
+    }
+  };
+
+
+  function applyLandingLanguage(code) {
+    const valid = ['en', 'te', 'hi'].includes(code) ? code : 'en';
+    const tr = LANDING_TR[valid] || LANDING_TR.en;
+    if (hintEl) hintEl.textContent = tr.hint;
+
+    const setPair = (id, hSel, hVal, pVal) => {
+      const box = document.getElementById(id);
+      if (!box) return;
+      const h = box.querySelector(hSel);
+      const pEl = box.querySelector('p');
+      if (h) h.textContent = hVal;
+      if (pEl) pEl.textContent = pVal;
+    };
+    setPair('copy1', 'h1', tr.c1h, tr.c1p);
+    setPair('copy2', 'h1', tr.c2h, tr.c2p);
+    setPair('copy3', 'h1', tr.c3h, tr.c3p);
+    setPair('copy4', 'h1', tr.c4h, tr.c4p);
+    setPair('copy5', 'h2', tr.c5h, tr.c5p);
+    setPair('copy6', 'h2', tr.c6h, tr.c6p);
+    setPair('cta',   'h1', tr.ctah, tr.ctap);
+    if (ctaBtn) ctaBtn.textContent = tr.ctab;
+
+    const setCard = (id, tagVal, hVal, pVal) => {
+      const card = document.getElementById(id);
+      if (!card) return;
+      const tg = card.querySelector('.tag');
+      const h3 = card.querySelector('h3');
+      const pEl = card.querySelector('p');
+      if (tg) tg.textContent = tagVal;
+      if (h3) h3.textContent = hVal;
+      if (pEl) pEl.textContent = pVal;
+    };
+    setCard('info1', tr.i1t, tr.i1h, tr.i1p);
+    setCard('info2', tr.i2t, tr.i2h, tr.i2p);
+    setCard('info3', tr.i3t, tr.i3h, tr.i3p);
+    setCard('info4', tr.i4t, tr.i4h, tr.i4p);
+    setCard('info5', tr.i5t, tr.i5h, tr.i5p);
+    setCard('info6', tr.i6t, tr.i6h, tr.i6p);
+    setCard('info7', tr.i7t, tr.i7h, tr.i7p);
+  }
+
+  try {
+    const savedLang = (window.CropSenseShared && window.CropSenseShared.getLang()) || localStorage.getItem('cs_lang') || 'en';
+    applyLandingLanguage(savedLang);
+    if (window.CropSenseI18n && window.CropSenseI18n.apply) {
+      window.CropSenseI18n.apply(savedLang);
+    }
+  } catch (e) {}
+
+  window.addEventListener('cs:langchange', (e) => {
+    applyLandingLanguage((e && e.detail && e.detail.lang) || 'en');
+  });
+
+  if (ctaBtn) {
+    ctaBtn.addEventListener('click', () => {
+      const authed = window.CropSenseShared && window.CropSenseShared.isAuthenticated();
+      window.location.href = authed
+        ? '/crop-recommendation'
+        : '/login?next=' + encodeURIComponent('/crop-recommendation');
+    });
+  }
+  closeModalBtn.addEventListener('click', () => launchModal.classList.remove('open'));
+  replayBtn.addEventListener('click', () => {
+    launchModal.classList.remove('open');
+    scrollToProgress(0);
+  });
+  launchModal.addEventListener('click', e => {
+    if (e.target === launchModal) launchModal.classList.remove('open');
+  });
+
+  /* =========================================================================
+     SCROLL STATE & POINTER PARALLAX
+     ========================================================================= */
+  let targetScrollP = 0;
+  let smoothP = 0;
+  let mouseX = 0, mouseY = 0;
+  let smoothMouseX = 0, smoothMouseY = 0;
+
+  function readScroll() {
+    const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+    targetScrollP = clamp(window.scrollY / maxScroll, 0, 1);
+  }
+  window.addEventListener('scroll', readScroll, { passive: true });
+  window.addEventListener('pointermove', e => {
+    mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    readScroll();
+  });
+
+  /* =========================================================================
+     UI OVERLAY & 3D SPIRAL STAIRCASE INFO CARD CHOREOGRAPHY
+     ========================================================================= */
+  const copyIds = ['copy1', 'copy2', 'copy3', 'copy4', 'copy5', 'copy6'];
+  const copyEls = {};
+  copyIds.forEach(id => { copyEls[id] = document.getElementById(id); });
+
+  const spiralCards = [
+    { el: document.getElementById('info1'), centerP: 0.455 },
+    { el: document.getElementById('info2'), centerP: 0.520 },
+    { el: document.getElementById('info3'), centerP: 0.585 },
+    { el: document.getElementById('info4'), centerP: 0.650 },
+    { el: document.getElementById('info5'), centerP: 0.715 },
+    { el: document.getElementById('info6'), centerP: 0.780 },
+    { el: document.getElementById('info7'), centerP: 0.845 }
+  ];
+
+  function setOverlay(id, opacity) {
+    const el = copyEls[id];
+    if (!el) return;
+    el.style.opacity = opacity.toFixed(3);
+    el.classList.toggle('visible', opacity > 0.08);
+  }
+
+  function updateSpiralCards(p) {
+    // Each card rides a leisurely 3D helical staircase descending gently around the giant tree
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const radiusX = Math.min(vw * 0.34, 340);
+    const radiusZ = 240;
+    const verticalPitch = Math.min(vh * 0.38, 300);
+
+    for (let i = 0; i < spiralCards.length; i++) {
+      const card = spiralCards[i];
+      if (!card.el) continue;
+
+      // Signed progress relative to this card's focal step (wider window for slow luxury pacing)
+      const rel = (p - card.centerP) / 0.068;
+
+      if (Math.abs(rel) > 1.48) {
+        card.el.style.opacity = '0';
+        card.el.style.transform = 'translate(-50%, -50%) translate3d(0, -100vh, -500px)';
+        continue;
+      }
+
+      const theta = rel * (Math.PI * 0.54);
+      const x = -Math.sin(theta) * radiusX;
+      const z = (Math.cos(theta) - 1.0) * radiusZ;
+      const y = rel * verticalPitch;
+      const rotY = -theta * (180 / Math.PI) * 0.52;
+      const rotZ = -rel * 5.0;
+      const scale = clamp(1.0 - Math.abs(rel) * 0.18, 0.72, 1.0);
+
+      // Slow editorial dwell plateau in center before gliding away
+      const alpha = smoothstep(1.38, 0.22, Math.abs(rel));
+
+      card.el.style.opacity = alpha.toFixed(3);
+      card.el.style.zIndex = String(10 - Math.round(Math.abs(rel) * 5));
+      card.el.style.transform =
+        `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) ` +
+        `rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+    }
+  }
+
+  function updateUI(p) {
+    progressBar.style.width = (p * 100).toFixed(2) + '%';
+
+    setOverlay('copy1', fadeRange(p, 0.00, 0.015, 0.052, 0.080));
+    setOverlay('copy2', fadeRange(p, 0.074, 0.098, 0.140, 0.168));
+    setOverlay('copy3', fadeRange(p, 0.168, 0.195, 0.240, 0.270));
+    setOverlay('copy4', fadeRange(p, 0.272, 0.308, 0.405, 0.440));
+    setOverlay('copy5', fadeRange(p, 0.868, 0.892, 0.922, 0.946));
+    setOverlay('copy6', fadeRange(p, 0.928, 0.948, 0.970, 0.990));
+
+    updateSpiralCards(p);
+
+    const ctaOp = smoothstep(0.955, 0.988, p);
+    ctaEl.style.opacity = ctaOp.toFixed(3);
+    ctaEl.style.pointerEvents = ctaOp > 0.5 ? 'auto' : 'none';
+    hintEl.style.opacity = p < 0.015 ? '1' : '0';
+
+    const moisture = Math.round(24 + smoothstep(0.07, 0.16, p) * 68 - smoothstep(0.24, 0.55, p) * 14 + smoothstep(0.84, 0.95, p) * 12);
+    const lux = Math.round(120 + smoothstep(0.18, 0.36, p) * 48500 * (1 - smoothstep(0.84, 0.92, p) * 0.98));
+    const gp = smoothstep(0.31, 0.57, p);
+    const sapH = smoothstep(0.19, 0.31, p) * 1.6;
+    const heightM = (sapH + gp * 72.4).toFixed(1);
+
+    teleMoisture.textContent = clamp(moisture, 18, 94) + '%';
+    teleSun.textContent = lux >= 1000 ? (lux / 1000).toFixed(1) + 'k lx' : lux + ' lx';
+    teleHeight.textContent = heightM + ' m';
+  }
+
+  /* =========================================================================
+     COLOR PALETTE STATES FOR WEATHER & TIME-OF-DAY BLENDING
+     ========================================================================= */
+  const cSkySeedTop  = new THREE.Color(0x07141c);
+  const cSkySeedHor  = new THREE.Color(0x162b26);
+  const cSkyRainTop  = new THREE.Color(0x111c24);
+  const cSkyRainHor  = new THREE.Color(0x2d3f4a);
+  const cSkyDawnTop  = new THREE.Color(0x1a3852);
+  const cSkyDawnHor  = new THREE.Color(0xd9874c);
+  const cSkyDayTop   = new THREE.Color(0x1b527a);
+  const cSkyDayHor   = new THREE.Color(0x8bc2c4);
+  const cSkyUnder    = new THREE.Color(0x0c0805);
+
+  const cFogSeed     = new THREE.Color(0x0c1b18);
+  const cFogRain     = new THREE.Color(0x21313a);
+  const cFogDawn     = new THREE.Color(0x6b5642);
+  const cFogDay      = new THREE.Color(0x527a72);
+  const cFogUnder    = new THREE.Color(0x120b06);
+
+  const cSoilDry     = new THREE.Color(0x8c7158);
+  const cSoilWet     = new THREE.Color(0x453224);
+
+  const workTop = new THREE.Color();
+  const workHor = new THREE.Color();
+  const workFog = new THREE.Color();
+
+  /* =========================================================================
+     MAIN 60FPS ANIMATION LOOP
+     ========================================================================= */
+  const clock = new THREE.Clock();
+  readScroll();
+  smoothP = targetScrollP;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
+
+    if (autoTourActive) {
+      const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+      const nextY = window.scrollY + maxScroll * dt * 0.017;
+      if (nextY >= maxScroll) {
+        window.scrollTo(0, maxScroll);
+        stopAutoTour();
+      } else {
+        window.scrollTo(0, nextY);
+      }
+      readScroll();
+    }
+
+    smoothP = lerp(smoothP, targetScrollP, Math.min(1, dt * 3.4));
+    smoothMouseX = lerp(smoothMouseX, mouseX, Math.min(1, dt * 3.5));
+    smoothMouseY = lerp(smoothMouseY, mouseY, Math.min(1, dt * 3.5));
+
+    const p = smoothP;
+    updateUI(p);
+
+    const rainT  = smoothstep(0.055, 0.088, p) * (1 - smoothstep(0.14, 0.18, p));
+    const sunT   = smoothstep(0.155, 0.265, p);
+    const dayT   = smoothstep(0.25, 0.44, p);
+    const underT = smoothstep(0.86, 0.93, p);
+    const gp     = easeInOut(clamp((p - 0.25) / 0.20, 0, 1));
+    const rp     = easeInOut(clamp((p - 0.865) / 0.10, 0, 1));
+
+    // ---- 1. SKY, FOG & LIGHTING ----
+    workTop.copy(cSkySeedTop).lerp(cSkyRainTop, rainT).lerp(cSkyDawnTop, sunT * (1 - dayT * 0.7)).lerp(cSkyDayTop, dayT).lerp(cSkyUnder, underT);
+    workHor.copy(cSkySeedHor).lerp(cSkyRainHor, rainT).lerp(cSkyDawnHor, sunT * (1 - dayT * 0.75)).lerp(cSkyDayHor, dayT).lerp(cSkyUnder, underT);
+    workFog.copy(cFogSeed).lerp(cFogRain, rainT).lerp(cFogDawn, sunT * (1 - dayT * 0.75)).lerp(cFogDay, dayT).lerp(cFogUnder, underT);
+
+    skyUniforms.uTopColor.value.copy(workTop);
+    skyUniforms.uHorizonColor.value.copy(workHor);
+    skyUniforms.uSunStrength.value = sunT * (1 - underT) * 1.15;
+    scene.fog.color.copy(workFog);
+    scene.fog.density = lerp(0.011, 0.019, rainT) * (1 - dayT * 0.65) + underT * 0.015;
+
+    const sunElevY = lerp(-12, 76, clamp(sunT * 0.58 + dayT * 0.42, 0, 1));
+    sunGroup.position.set(42, sunElevY, -125);
+    sunGroup.visible = sunT > 0.01 && underT < 0.92;
+    sunCoreSprite.material.opacity = sunT * (1 - underT);
+    sunHaloSprite.material.opacity = sunT * 0.52 * (1 - underT);
+    skyUniforms.uSunDir.value.copy(sunGroup.position).normalize();
+
+    sunLight.position.set(36, Math.max(8, sunElevY * 0.95), -40);
+    sunLight.intensity = (0.45 + sunT * 1.65 + dayT * 0.55) * (1 - rainT * 0.6) * (1 - underT * 0.85);
+    sunLight.color.setHSL(lerp(0.08, 0.115, dayT), lerp(0.88, 0.45, dayT), lerp(0.72, 0.94, dayT));
+
+    hemiLight.intensity = lerp(0.55, 0.98, dayT) * (1 - underT * 0.65);
+    rootLight1.intensity = underT * 2.8;
+    rootLight2.intensity = underT * 1.6;
+
+    godRayMat.opacity = sunT * (1 - rainT) * (1 - underT) * (0.26 + Math.sin(t * 0.8) * 0.04);
+    godRayPlanes.forEach((pl, i) => {
+      pl.position.x = -12 + i * 5.6 + Math.sin(t * 0.35 + i) * 0.7;
+    });
+
+    const wetness = smoothstep(0.07, 0.14, p) * (1 - smoothstep(0.28, 0.50, p) * 0.65);
+    terrainMat.color.copy(cSoilDry).lerp(cSoilWet, wetness);
+    terrainMat.roughness = lerp(0.92, 0.36, wetness);
+    frontSoilMat.color.copy(terrainMat.color);
+    frontSoilMat.roughness = terrainMat.roughness;
+    frontSoilMat.opacity = 1 - smoothstep(0.83, 0.88, p);
+    frontSoilMesh.visible = frontSoilMat.opacity > 0.02;
+
+    // ---- 2. CLOUDS & RAIN ----
+    const cloudOp = (smoothstep(0.04, 0.09, p) * (1 - smoothstep(0.20, 0.36, p) * 0.55)) * (1 - underT);
+    cloudGroup.children.forEach((sp, i) => {
+      sp.position.x = ((sp.userData.baseX + t * sp.userData.speed + 55) % 110) - 55;
+      cloudMats[i].opacity = cloudOp * 0.52;
+      cloudMats[i].color.setHSL(0.56, 0.15, lerp(0.52, 0.94, dayT));
+    });
+
+    rainMat.opacity = rainT * 0.62;
+    if (rainT > 0.01) {
+      const rpAttr = rainGeo.attributes.position;
+      for (let i = 0; i < RAIN_COUNT; i++) {
+        let y = rpAttr.getY(i * 2) - rainSpeeds[i] * dt;
+        let x = rpAttr.getX(i * 2) - 1.4 * dt;
+        if (y < 0.0) {
+          y = 16 + Math.random() * 4;
+          x = (Math.random() - 0.5) * 28;
+        }
+        const len = 0.48;
+        rpAttr.setXYZ(i * 2, x, y, rpAttr.getZ(i * 2));
+        rpAttr.setXYZ(i * 2 + 1, x - 0.07, y - len, rpAttr.getZ(i * 2));
+      }
+      rpAttr.needsUpdate = true;
+    }
+
+    splashes.forEach(sp => {
+      if (rainT > 0.02) {
+        sp.userData.phase = (sp.userData.phase + dt * sp.userData.speed) % 1;
+        const ph = sp.userData.phase;
+        const sc = 0.25 + ph * 2.4;
+        sp.scale.set(sc, sc, 1);
+        sp.material.opacity = (1 - ph) * rainT * 0.55;
+      } else {
+        sp.material.opacity = 0;
+      }
+    });
+
+    // ---- 3. SEED CRACKING & SAPLING GROWTH ----
+    const crackT = easeInOut(clamp((p - 0.095) / 0.085, 0, 1));
+    const seedFade = 1 - smoothstep(0.26, 0.34, p);
+    seedGroup.visible = seedFade > 0.01;
+    seedGroup.scale.setScalar((0.001 + seedFade * 0.999) * SEED_BASE_SCALE);
+    seedGroup.position.y = lerp(0.015, 0.075, crackT);
+    seedHalfL.rotation.z = crackT * 0.52;
+    seedHalfL.position.x = -crackT * 0.085;
+    seedHalfR.rotation.z = -crackT * 0.52;
+    seedHalfR.position.x = crackT * 0.085;
+    innerSprout.scale.setScalar(Math.max(0.001, smoothstep(0.25, 1.0, crackT)));
+    seedMat.roughness = lerp(0.58, 0.22, wetness);
+    seedGlow.material.opacity = crackT * seedFade * (0.52 + Math.sin(t * 3.2) * 0.18);
+
+    const sapT = easeInOut(clamp((p - 0.17) / 0.14, 0, 1));
+    const sapFadeOut = 1 - smoothstep(0.34, 0.43, p);
+    saplingGroup.visible = sapT > 0.01 && sapFadeOut > 0.01;
+    if (saplingGroup.visible) {
+      const sapCnt = Math.floor(sapStemGeo.index.count * sapT);
+      sapStemGeo.setDrawRange(0, sapCnt - (sapCnt % 3));
+      saplingGroup.scale.setScalar(sapFadeOut);
+      saplingGroup.rotation.z = Math.sin(t * 1.8) * 0.035;
+      sapLeaves.forEach((leaf, i) => {
+        const lt = easeInOut(clamp((p - 0.21 - i * 0.016) / 0.08, 0, 1));
+        leaf.scale.setScalar(Math.max(0.001, lt * leaf.userData.targetScale));
+        leaf.rotation.x = leaf.userData.baseRot[0] + Math.sin(t * 2.3 + i) * 0.04;
+      });
+    }
+
+    // ---- 4. TOWERING AAA GIANT TREE GROWTH & WIND SWAY ----
+    treeGroup.visible = gp > 0.002;
+    if (treeGroup.visible) {
+      for (let i = 0; i < branchEntries.length; i++) {
+        const br = branchEntries[i];
+        const bt = easeInOut(clamp((gp - br.gStart) / (br.gEnd - br.gStart), 0, 1));
+        const count = Math.floor(br.maxIndices * bt);
+        br.mesh.geometry.setDrawRange(0, count - (count % 3));
+      }
+
+      const windStrength = 0.05 + rainT * 0.04;
+      for (let i = 0; i < foliageCards.length; i++) {
+        const fc = foliageCards[i];
+        const ft = easeInOut(clamp((gp - fc.gStart) / 0.15, 0, 1));
+        if (ft <= 0.001) {
+          dummy.position.set(0, -100, 0);
+          dummy.scale.setScalar(0.0001);
+        } else {
+          const hFactor = 0.55 + clamp(fc.pos.y / 72, 0, 1) * 0.95;
+          const flutter = Math.sin(t * 2.0 + fc.phase + fc.pos.x * 0.35) * windStrength * hFactor;
+          const gust = Math.cos(t * 1.25 + fc.pos.y * 0.18) * windStrength * 0.7 * hFactor;
+          dummy.position.set(
+            fc.pos.x + flutter * 0.95,
+            fc.pos.y + gust * 0.35,
+            fc.pos.z + gust * 0.75
+          );
+          dummy.rotation.set(fc.rotX + gust, fc.rotY + flutter * 0.8, fc.rotZ + flutter);
+          dummy.scale.setScalar(fc.baseScale * ft);
+        }
+        dummy.updateMatrix();
+        foliageInst.setMatrixAt(i, dummy.matrix);
+      }
+      foliageInst.instanceMatrix.needsUpdate = true;
+    }
+
+    // ---- 5. SWAYING GRASS ----
+    const gWind = 0.12 + rainT * 0.18;
+    for (let i = 0; i < GRASS_COUNT; i += 2) {
+      const g = grassTransforms[i];
+      if (g.y < -10) continue;
+      dummy.position.set(g.x, g.y, g.z);
+      dummy.rotation.set(Math.sin(t * 2.2 + g.phase + g.x * 0.3) * gWind, g.ry, 0);
+      dummy.scale.set(g.s, g.s, g.s);
+      dummy.updateMatrix();
+      grassMesh.setMatrixAt(i, dummy.matrix);
+    }
+    grassMesh.instanceMatrix.needsUpdate = true;
+
+    // ---- 6. SUNLIT POLLEN MOTES ----
+    moteMat.opacity = dayT * (1 - underT) * 0.58;
+    if (moteMat.opacity > 0.01) {
+      const mp = moteGeo.attributes.position;
+      for (let i = 0; i < MOTE_COUNT; i++) {
+        const y = mp.getY(i) + Math.sin(t * 0.7 + motePhases[i]) * 0.007;
+        const x = mp.getX(i) + Math.cos(t * 0.5 + motePhases[i]) * 0.009;
+        mp.setXYZ(i, x, y, mp.getZ(i));
+      }
+      mp.needsUpdate = true;
+    }
+
+    // ---- 7. UNDERGROUND ROOTS & FLOWING NUTRIENT ORBS ----
+    rootsGroup.visible = rp > 0.005 || underT > 0.05;
+    if (rootsGroup.visible) {
+      for (let i = 0; i < rootEntries.length; i++) {
+        const re = rootEntries[i];
+        const rt = easeInOut(clamp((rp - re.rStart) / (re.rEnd - re.rStart), 0, 1));
+        const cnt = Math.floor(re.maxIndices * rt);
+        re.mesh.geometry.setDrawRange(0, cnt - (cnt % 3));
+      }
+      nutrientSprites.forEach((sp, i) => {
+        const u = 1 - ((t * sp.userData.speed + sp.userData.offset) % 1);
+        const pos = sp.userData.curve.getPointAt(u);
+        sp.position.set(pos.x, pos.y, pos.z + 0.16);
+        const pulse = 0.55 + 0.45 * Math.sin(t * 3.5 + i);
+        sp.material.opacity = smoothstep(0.88, 0.94, p) * pulse * 0.85;
+      });
+    }
+
+    // ---- 8. CINEMATIC CAMERA: TOWERING RISE + SPIRAL STAIRCASE DESCENT ----
+    let camX = 0, camY = 0.85, camZ = 3.2;
+    let lookX = 0, lookY = 0.35, lookZ = 0;
+
+    if (p < 0.155) {
+      const k = smoothstep(0.0, 0.155, p);
+      camY = lerp(0.56, 1.15, k);
+      camZ = lerp(1.95, 3.65, k);
+      lookY = lerp(0.11, 0.40, k);
+    } else if (p < 0.25) {
+      const k = easeInOut((p - 0.155) / 0.095);
+      camY = lerp(1.15, 2.4, k);
+      camZ = lerp(3.65, 5.6, k);
+      lookY = lerp(0.40, 1.4, k);
+    } else if (p < 0.45) {
+      // Sweeping vertical crane shot climbing the colossal ~74m tree
+      const k = easeInOut((p - 0.25) / 0.20);
+      camX = Math.sin(k * Math.PI * 0.85) * 6.5;
+      camY = lerp(2.4, 54.0, k);
+      camZ = lerp(5.6, 76.0, k);
+      lookY = lerp(1.4, 38.0, k);
+    } else if (p < 0.86) {
+      // SPIRAL STAIRCASE DESCENT across all 7 CropSense feature showcases around the giant canopy
+      const sK = (p - 0.45) / 0.41;
+      const orbitAngle = sK * Math.PI * 2.0;
+      const orbitRadius = lerp(76.0, 48.0, sK);
+      camX = Math.sin(orbitAngle) * orbitRadius;
+      camZ = Math.cos(orbitAngle) * orbitRadius;
+      camY = lerp(54.0, 14.0, sK);
+      lookY = lerp(38.0, 16.0, sK);
+    } else {
+      // Smooth plunge below the soil surface into the subterranean cutaway
+      const d = easeInOut((p - 0.86) / 0.14);
+      camX = 0.0;
+      camY = lerp(14.0, -3.9, d);
+      camZ = lerp(48.0, 11.8, d);
+      lookY = lerp(16.0, -3.8, d);
+    }
+
+    camera.position.set(
+      camX + smoothMouseX * 0.85,
+      camY - smoothMouseY * 0.48,
+      camZ
+    );
+    camera.lookAt(lookX, lookY, lookZ);
+
+    // ---- 9. PROCEDURAL AUDIO MIXING ----
+    if (audioEnabled && audioCtx && rainGain && windGain && dawnGain) {
+      const now = audioCtx.currentTime;
+      rainGain.gain.setTargetAtTime(rainT * 0.16, now, 0.2);
+      windGain.gain.setTargetAtTime((0.03 + dayT * 0.07) * (1 - underT * 0.7), now, 0.25);
+      dawnGain.gain.setTargetAtTime((sunT * 0.045 + underT * 0.04), now, 0.3);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+})();
+</script>
+

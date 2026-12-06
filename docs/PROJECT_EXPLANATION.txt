@@ -1,0 +1,207 @@
+================================================================================
+CROPSENSE (SEED · RAIN · SUN) — COMPLETE PROJECT EXPLANATION & GUIDE
+================================================================================
+
+1. WHAT IS THIS PROJECT?
+--------------------------------------------------------------------------------
+CropSense (also presented as "Seed · Rain · Sun — Smart Farming Journey") is a
+full-stack precision agriculture and crop recommendation web application. It
+helps farmers and agricultural officers determine which crop is best suited for
+a given field based on seven soil and climate measurements, explains why that
+crop fits, warns when inputs fall outside safe bounds, provides a stage-by-stage
+cultivation plan with modern AgTech guidance, and persists users, predictions,
+crop advisories, and field teams in a MySQL 8.0 database.
+
+The project connects four layers into one unified system:
+  1) Machine Learning Training Notebook : ml/RAndom_forest_crop.ipynb + ml/train_model.py
+  2) FastAPI Backend & Inference API    : main.py + backend/app.py + backend/ml_service.py
+  3) MySQL 8.0 Relational Database      : db/schema.sql + db/database.py + scripts/db_setup.py
+  4) Interactive 3D Web Frontend        : frontend/index.html
+
+
+2. END-TO-END SYSTEM ARCHITECTURE
+--------------------------------------------------------------------------------
+  +-------------------------------------------------------------------+
+  |  Browser (frontend/index.html)                                    |
+  |  - Unified 4-Link Header across all views: Home, Crop             |
+  |    Recommendation, AI Crop Search, Login                          |
+  |  - ~74m Towering 3D Tree & Slow Luxury Slides (Three.js, 3000vh)  |
+  |  - CropSense 7-Input Recommendation Dashboard + Living 3D Plant   |
+  |  - AI Crop Search Suite (Search 22 Crops, Plan, Tech, RF Audit)   |
+  |  - 3D Golden-Hour Farmer & Admin Login Portal                     |
+  |  - iPhone / iOS 18 User Dashboard (Today, Activity, Crops, Setup) |
+  +---------------------------------+---------------------------------+
+                                    |  HTTP / JSON (fetch)
+                                    v
+  +-------------------------------------------------------------------+
+  |  FastAPI Application Server (main.py -> backend/app.py)           |
+  |  - Serves frontend/index.html at GET /                            |
+  |  - Validates requests via Pydantic models                         |
+  |  - Runs ML inference via CropModelService (backend/ml_service.py) |
+  |  - Authenticates Farmer & Admin sessions (Bearer tokens)          |
+  |  - Logs predictions, advisories, teams, and AI chats to MySQL     |
+  +-------------------+-------------------------------+---------------+
+                      |                               |
+                      v                               v
+  +-------------------------------+   +-------------------------------+
+  |  Random Forest Model          |   |  MySQL 8.0 (cropsense_db)     |
+  |  ml/model/cropRF.pkl          |   |  Configured in: .env          |
+  |  ml/model/model_metadata.json |   |  Connected in: db/database.py |
+  |  Trained on ml/data/Crop(1).csv   |  - users (PBKDF2 hashed)      |
+  |  99.55% Test / 99.60% CV Acc. |   |  - sessions (7-day tokens)    |
+  +-------------------------------+   |  - crops (22 crop profiles)   |
+                                      |  - predictions (history log)  |
+                                      |  - crop_statuses (advisories) |
+                                      |  - teams (agronomy teams)     |
+                                      |  - ai_consultations (Q&A log) |
+                                      +-------------------------------+
+
+
+3. ORGANIZED PROJECT FOLDER STRUCTURE
+--------------------------------------------------------------------------------
+cropsense/
+  main.py                    Root FastAPI launcher (runs backend.app:app on :8000)
+  .env                       Active MySQL settings (MYSQL_HOST, USER, PASSWORD, DB)
+  .env.example               Template for .env
+  setup_mysql.bat            Double-click helper to create cropsense_db in MySQL
+  start_server.bat           Double-click helper to start the FastAPI web server
+  requirements.txt           Python dependencies
+  README.md                  Quick-start project overview
+
+  backend/                   FastAPI backend & ML inference logic
+    __init__.py
+    app.py                   All REST API routes, Pydantic validation & auth
+    ml_service.py            Loads ml/model/cropRF.pkl & runs predictions/checks
+
+  db/                        MySQL 8.0 database layer
+    __init__.py
+    schema.sql               SQL DDL creating cropsense_db and all 7 InnoDB tables
+    seed_data.py             22 crop guides, demo users, teams, crop advisories
+    security.py              Salted PBKDF2-HMAC-SHA256 password helpers
+    database.py              PyMySQL DatabaseManager connecting MySQL 8.0 (cropsense_db)
+
+  frontend/                  Modular Multi-Page Web Application UI
+    index.html               Home: 3D Seed-Rain-Sun towering tree & spiral cards
+    crop-recommendation.html Best-3 Crop Prediction UI + continuous 22-crop diorama
+    ai-crop-search.html      AI Crop Search: Cultivation Blueprint, Tech, Kit & Concierge
+    login.html               3D Golden-Hour Farmer Namaskaram & Admin/Farmer Login
+    dashboard.html           Post-login Windows Desktop User Dashboard (per-user isolated)
+    css/shared.css           Unified 4-link navigation bar & mobile drawer styles
+    js/shared-header.js      Shared header component, auth session & EN/TE/HI sync
+    js/crops-data.js         Shared 22-crop agronomic data, guides & /predict helper
+
+  ml/                        Machine Learning notebook, data, training & artifacts
+    RAndom_forest_crop.ipynb Original uploaded Jupyter notebook (EDA & GridSearchCV)
+    train_model.py           Script reproducing the notebook & exporting cropRF.pkl
+    data/
+      Crop(1).csv            Agricultural dataset (2,200 rows, 22 crops)
+    model/
+      cropRF.pkl             Serialized GridSearchCV RandomForestClassifier
+      model_metadata.json    Metrics, min/max bounds, feature importances, profiles
+
+  scripts/                   Setup & maintenance utilities
+    db_setup.py              CLI script to create cropsense_db & seed all tables
+
+  docs/                      Project documentation
+    PROJECT_EXPLANATION.txt  Complete plain-text project & architecture guide
+    CropSense_MySQL_Setup_and_Project_Guide.pdf  Illustrated MySQL, build & login guide PDF
+
+  tests/                     Automated test suite
+    test_api.py              Pytest verification for ML, endpoints, auth & hashing
+
+
+4. WHERE MYSQL IS CONNECTED (EXACT FILES & FLOW)
+--------------------------------------------------------------------------------
+  1) Connection Credentials (.env):
+       MYSQL_HOST=localhost
+       MYSQL_PORT=3306
+       MYSQL_USER=root
+       MYSQL_PASSWORD=<your MySQL 8.0 root password>
+       MYSQL_DATABASE=cropsense_db
+
+  2) MySQL Driver & Connection Pool (db/database.py):
+     - DatabaseManager reads .env via python-dotenv and opens PyMySQL connections
+       (DictCursor, UTF-8mb4, autocommit=True) to MySQL Server 8.0 (service MySQL80).
+     - All queries use parameterized placeholders (%s) to prevent SQL injection.
+     - Passwords are stored using salted PBKDF2-HMAC-SHA256 (200,000 iterations).
+
+  3) FastAPI Wiring (backend/app.py):
+     - Instantiates db_manager = DatabaseManager().
+     - GET  /health               -> tests live MySQL connection (SELECT VERSION())
+     - POST /predict              -> saves every prediction to `predictions` table
+     - POST /api/auth/register    -> inserts user into `users` + creates `sessions`
+     - POST /api/auth/login       -> verifies passkey against `users` + `sessions`
+     - GET  /api/predictions      -> reads saved rows from `predictions`
+     - GET  /api/crops            -> reads 22 crop profiles from `crops`
+     - GET  /api/advisories       -> reads regional crop advisories & teams
+     - POST /api/admin/*          -> writes `crop_statuses` and `teams` tables
+     - POST /api/ai-consult       -> saves AI Concierge Q&A into `ai_consultations`
+     - Post-login iPhone UI User Dashboard (`#iosDashboardView`): opens after
+       login with Today widgets (GPS field telemetry, quick apps, latest crop
+       confidence ring, advisories), Activity history, 22-crop search, and
+       iOS Settings (language switch, MySQL diagnostics, Admin publish, Sign Out).
+
+  4) Why "Access denied for user 'root'@'localhost' (using password: NO)" appears:
+     - That message means FastAPI reached your local MySQL 8.0 server, and MySQL
+       rejected the blank password because your MySQL root password has not been
+       entered into `.env` (or `setup_mysql.bat` / `scripts/db_setup.py`) yet.
+
+
+5. HOW THE MACHINE LEARNING MODEL WORKS
+--------------------------------------------------------------------------------
+Source Notebook: ml/RAndom_forest_crop.ipynb (reproduced in ml/train_model.py)
+Dataset: ml/data/Crop(1).csv
+  - Total records: 2,200 rows, 8 columns (0 missing values, 0 duplicate rows).
+  - Target classes (22 balanced crops, 100 rows each):
+    apple, banana, blackgram, chickpea, coconut, coffee, cotton, grapes, jute,
+    kidneybeans, lentil, maize, mango, mothbeans, mungbean, muskmelon, orange,
+    papaya, pigeonpeas, pomegranate, rice, watermelon.
+
+Input Features (7 soil & climate measurements) and Dataset Bounds:
+  1. N (Nitrogen ratio, kg/ha)         :   0.00 to 140.00  (importance ~10.20%)
+  2. P (Phosphorus ratio, kg/ha)       :   5.00 to 145.00  (importance ~14.56%)
+  3. K (Potassium ratio, kg/ha)        :   5.00 to 205.00  (importance ~18.34%)
+  4. temperature (Celsius)             :   8.83 to  43.68  (importance  ~7.55%)
+  5. humidity (Relative humidity %)    :  14.26 to  99.98  (importance ~21.69%)
+  6. ph (Soil pH)                      :   3.50 to   9.94  (importance  ~5.35%)
+  7. rainfall (mm)                     :  20.21 to 298.56  (importance ~22.31%)
+
+Training & Hyperparameter Tuning:
+  - Stratified 80% / 20% train-test split (random_state=42).
+  - GridSearchCV (5-fold cross-validation, scoring='accuracy'):
+      Best Hyperparameters: n_estimators=100, max_depth=10, min_samples_split=5
+      5-Fold CV Accuracy  : 99.60% (0.996023)
+      Test Accuracy       : 99.55% (0.995455)
+
+Safety Guardrails (backend/ml_service.py):
+  - Out-of-Range Check: Flags any input outside trained dataset min/max bounds.
+  - Low-Confidence Guard: Warns if top prediction probability is below 60%.
+
+
+6. HOW TO SETUP MYSQL & RUN THE PROJECT
+--------------------------------------------------------------------------------
+Step 1 — Initialize MySQL Database (cropsense_db):
+  Option A: Double-click `setup_mysql.bat` and type your MySQL root password.
+  Option B: Run in PowerShell inside the cropsense folder:
+    .\.venv\Scripts\python.exe scripts\db_setup.py --user root --password YOUR_PASSWORD --save-env
+  Option C: Edit `.env` directly to set MYSQL_PASSWORD=YOUR_PASSWORD, then run:
+    .\.venv\Scripts\python.exe scripts\db_setup.py
+
+Step 2 — Start the FastAPI Server:
+  Double-click `start_server.bat` OR run:
+    .\.venv\Scripts\python.exe main.py
+
+Step 3 — Open in Browser:
+  - Web Application : http://127.0.0.1:8000
+  - Swagger API Docs: http://127.0.0.1:8000/docs
+  - Health & DB Check: http://127.0.0.1:8000/health
+
+Default Seeded Accounts (once MySQL is initialized):
+  - Farmer : farmer@cropsense.in  / Passkey: farmer123
+  - Farmer : +91 98480 22410      / Passkey: CROPSENSE2026
+  - Admin  : admin@cropsense.in   / Passkey: admin123
+  - Admin  : admin@cropsense.ag   / Passkey: CROPSENSE2026
+
+Step 4 — Run Automated Verification Tests:
+    .\.venv\Scripts\python.exe -m pytest -v
+================================================================================
